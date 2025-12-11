@@ -94,125 +94,72 @@ const sampleMindMapData = {
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 font-sans dark:bg-black">
-      {/* 头部区域 */}
-      <header className="w-full bg-white dark:bg-black border-b border-gray-200 dark:border-gray-800">
-        <div className="max-w-7xl mx-auto px-4 py-6">
+    <div className="flex min-h-screen bg-zinc-50 font-sans dark:bg-black">
+      {/* 左侧思维导图区域 */}
+      <div className="flex-1 flex flex-col">
+        {/* 左侧头部 */}
+        <header className="bg-white dark:bg-black border-b border-gray-200 dark:border-gray-800 px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Image
-                className="dark:invert"
-                src="/next.svg"
-                alt="Next.js logo"
-                width={100}
-                height={20}
-                priority
-              />
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-                Next.js 思维导图演示
-              </h1>
-            </div>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
+              Mind Map AI
+            </h1>
             <div className="text-sm text-gray-600 dark:text-gray-400">
-              基于 simple-mind-map 库
+              思维导图
             </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* 主要内容区域 */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-8">
-        {/* 介绍部分 */}
-        <div className="mb-8 bg-white dark:bg-gray-900 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-            MindMapClient 组件介绍
+        {/* 思维导图内容区域 */}
+        <div className="flex-1 p-6 relative">
+          <div className="w-full h-full">
+            <MindMapWrapper
+              data={sampleMindMapData}
+              style={{ width: '100%', height: '100%' }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 右侧AI对话区域 */}
+      <div className="w-96 bg-white dark:bg-gray-900 border-l border-gray-200 dark:border-gray-800 flex flex-col">
+        {/* 右侧头部 */}
+        <header className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-6 py-4">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+            AI 助手
           </h2>
-          <div className="grid md:grid-cols-2 gap-6">
-            <div>
-              <h3 className="text-lg font-medium text-gray-800 dark:text-gray-200 mb-2">
-                功能特性
-              </h3>
-              <ul className="text-gray-600 dark:text-gray-400 space-y-1">
-                <li>• 创建和编辑思维导图</li>
-                <li>• 支持节点添加、删除、编辑</li>
-                <li>• 多种布局方式支持</li>
-                <li>• 数据导出功能</li>
-                <li>• 响应式设计</li>
-              </ul>
+        </header>
+
+        {/* AI对话内容区域 */}
+        <div className="flex-1 p-6">
+          <div className="text-center text-gray-500 dark:text-gray-400 mt-20">
+            <div className="mb-4">
+              <svg className="w-16 h-16 mx-auto text-gray-300 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
             </div>
-            <div>
-              <h3 className="text-lg font-medium text-gray-800 dark:text-gray-200 mb-2">
-                Next.js 语法要点
-              </h3>
-              <ul className="text-gray-600 dark:text-gray-400 space-y-1">
-                <li>• 使用 'use client' 指令</li>
-                <li>• 动态导入 (dynamic import)</li>
-                <li>• useRef 获取 DOM 引用</li>
-                <li>• useEffect 处理生命周期</li>
-                <li>• useState 管理组件状态</li>
-              </ul>
-            </div>
+            <p className="text-lg mb-2">AI 对话功能</p>
+            <p className="text-sm">即将上线，敬请期待...</p>
           </div>
         </div>
 
-        {/* 思维导图演示区域 */}
-        <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
-            思维导图演示
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
-            使用工具栏按钮来添加、删除节点，或导出数据。点击节点可以选中，双击可以编辑。
-          </p>
-          
-          {/* MindMapWrapper 组件 */}
-          <MindMapWrapper 
-            data={sampleMindMapData}
-            style={{ width: '100%', height: '500px' }}
-          />
-        </div>
-
-        {/* 使用说明 */}
-        <div className="mt-8 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800 p-6">
-          <h3 className="text-lg font-medium text-blue-900 dark:text-blue-100 mb-3">
-            使用说明
-          </h3>
-          <div className="text-blue-800 dark:text-blue-200 space-y-2">
-            <p><strong>添加节点：</strong>点击"添加节点"按钮，会在当前选中节点下添加新节点</p>
-            <p><strong>删除节点：</strong>选中节点后点击"删除选中节点"按钮</p>
-            <p><strong>导出数据：</strong>点击"导出数据"按钮，数据会显示在控制台</p>
-            <p><strong>重置：</strong>点击"重置"按钮恢复初始状态</p>
-            <p><strong>交互操作：</strong>点击节点选中，双击节点编辑文本</p>
+        {/* 输入区域 */}
+        <div className="border-t border-gray-200 dark:border-gray-800 p-4">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              placeholder="输入消息..."
+              className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400"
+              disabled
+            />
+            <button
+              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+              disabled
+            >
+              发送
+            </button>
           </div>
         </div>
-      </main>
-
-      {/* 底部 */}
-      <footer className="w-full bg-white dark:bg-black border-t border-gray-200 dark:border-gray-800">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-            <p className="text-gray-600 dark:text-gray-400 text-sm">
-              基于 Next.js 和 simple-mind-map 库构建
-            </p>
-            <div className="flex gap-4">
-              <a
-                href="https://nextjs.org/docs"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-sm"
-              >
-                Next.js 文档
-              </a>
-              <a
-                href="https://github.com/wanglin2/mind-map"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 text-sm"
-              >
-                simple-mind-map 文档
-              </a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 }

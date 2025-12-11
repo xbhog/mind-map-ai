@@ -64,18 +64,66 @@ export default function MindMapWrapper({
         width: style.width || '100%', 
         height: style.height || '600px',
         display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: '#f8f9fa',
+        flexDirection: 'column' as const,
+        backgroundColor: '#ffffff',
         border: '1px solid #dee2e6',
         borderRadius: '8px'
       }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '16px', color: '#666', marginBottom: '10px' }}>
-            思维导图加载中...
+        {/* 工具栏占位符 */}
+        <div style={{ 
+          padding: '10px',
+          borderBottom: '1px solid #dee2e6',
+          backgroundColor: '#f8f9fa'
+        }}>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <button disabled style={{ 
+              padding: '5px 10px',
+              backgroundColor: '#ccc',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'not-allowed'
+            }}>添加节点</button>
+            <button disabled style={{ 
+              padding: '5px 10px',
+              backgroundColor: '#ccc',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'not-allowed'
+            }}>删除选中节点</button>
+            <button disabled style={{ 
+              padding: '5px 10px',
+              backgroundColor: '#ccc',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'not-allowed'
+            }}>重置</button>
+            <button disabled style={{ 
+              padding: '5px 10px',
+              backgroundColor: '#ccc',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'not-allowed'
+            }}>导出数据</button>
           </div>
-          <div style={{ fontSize: '14px', color: '#999' }}>
-            请稍候，正在初始化...
+        </div>
+        {/* 加载状态 */}
+        <div style={{ 
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center'
+        }}>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: '16px', color: '#666', marginBottom: '10px' }}>
+              思维导图加载中...
+            </div>
+            <div style={{ fontSize: '14px', color: '#999' }}>
+              请稍候，正在初始化...
+            </div>
           </div>
         </div>
       </div>
@@ -84,8 +132,8 @@ export default function MindMapWrapper({
 
   // 客户端渲染 MindMapClient 组件
   return (
-    <div className="mind-map-wrapper">
-      <MindMapClient 
+    <div className="mind-map-wrapper" style={{ width: '100%', height: '100%' }}>
+      <MindMapClient
         data={data}
         style={style}
         options={options}

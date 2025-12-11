@@ -1,10 +1,11 @@
-# Next.js 思维导图应用
+# Mind Map AI
 
-这是一个基于 Next.js 和 simple-mind-map 库构建的思维导图演示应用。
+一个基于 Next.js 和 AI 技术的智能思维导图应用。
 
 ## 🎯 项目特色
 
-- **完整的思维导图功能**：创建、编辑、删除节点
+- **智能思维导图**：创建、编辑、删除节点
+- **AI 助手集成**：右侧 AI 对话面板（开发中）
 - **Next.js 最佳实践**：使用 App Router、Server Components、Client Components
 - **TypeScript 支持**：完整的类型定义和接口
 - **响应式设计**：适配各种屏幕尺寸
