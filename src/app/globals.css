@@ -42,6 +42,11 @@ code, pre {
   user-select: none;
 }
 
+/* 确保SVG元素能够正确接收鼠标事件 */
+.mind-map-container svg {
+  pointer-events: all;
+}
+
 .mind-map-container canvas {
   display: block;
   width: 100%;

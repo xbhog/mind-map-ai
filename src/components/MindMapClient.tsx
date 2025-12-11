@@ -7,6 +7,7 @@
  * - 支持节点添加、删除、编辑
  * - 支持多种布局方式
  * - 支持导出功能
+ * - 支持节点框选功能（Select插件）
  * 
  * Next.js 语法说明：
  * - 使用 'use client' 指令标记为客户端组件
@@ -68,18 +69,31 @@ export default function MindMapClient({
       return;
     }
 
-    // 动态导入 simple-mind-map
+    // 动态导入 simple-mind-map 和 Select 插件
     const loadMindMap = async () => {
       try {
         console.log('MindMapClient: 开始动态导入 simple-mind-map');
         const MindMapModule = await import('simple-mind-map');
         console.log('MindMapClient: simple-mind-map 导入成功', MindMapModule);
+        
+        // 动态导入 Select 插件
+        console.log('MindMapClient: 开始动态导入 Select 插件');
+        const SelectPluginModule = await import('simple-mind-map/src/plugins/Select');
+        const SelectPlugin = SelectPluginModule.default || SelectPluginModule;
+        console.log('MindMapClient: Select 插件导入成功', SelectPlugin);
+        
+        // 获取 MindMap 类并注册插件
         const MindMap = (MindMapModule.default || MindMapModule) as unknown as MindMapConstructor;
         console.log('MindMapClient: MindMap 类获取成功', MindMap);
+        
+        // 注册 Select 插件
+        MindMap.usePlugin(SelectPlugin);
+        console.log('MindMapClient: Select 插件注册成功');
+        
         setMindMapClass(() => MindMap);
       } catch (err) {
-        console.error('MindMapClient: 加载 simple-mind-map 失败:', err);
-        setError('simple-mind-map 库加载失败');
+        console.error('MindMapClient: 加载 simple-mind-map 或 Select 插件失败:', err);
+        setError('simple-mind-map 库或 Select 插件加载失败');
         setIsLoading(false);
       }
     };
@@ -143,6 +157,11 @@ export default function MindMapClient({
             borderRadius: 8
           }
         },
+        // Select插件配置选项
+        selectTranslateStep: 10,
+        selectTranslateLimit: 20,
+        useLeftKeySelectionRightKeyDrag: false,
+        mousedownEventPreventDefault: true,
         // 其他配置
         ...options
       });

@@ -43,6 +43,15 @@ export interface MindMapOptions {
   layout?: string;
   theme?: string;
   themeConfig?: MindMapThemeConfig;
+  // Select插件配置选项
+  /** 多选节点时鼠标移动到边缘时的画布移动偏移量 */
+  selectTranslateStep?: number;
+  /** 多选节点时鼠标移动距边缘多少距离时开始偏移 */
+  selectTranslateLimit?: number;
+  /** 是否使用左键选择右键拖动 */
+  useLeftKeySelectionRightKeyDrag?: boolean;
+  /** 是否阻止鼠标按下事件的默认行为 */
+  mousedownEventPreventDefault?: boolean;
   [key: string]: unknown;
 }
 
