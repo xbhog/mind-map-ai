@@ -14,84 +14,14 @@ const MindMapWrapper = dynamic(
 
 /**
  * 示例数据 - 思维导图结构
- * 包含根节点和子节点的层次结构
+ * 只包含根节点
  */
 const sampleMindMapData = {
   data: {
-    text: 'Next.js 思维导图',
+    text: '思维导图',
     expand: true
   },
-  children: [
-    {
-      data: {
-        text: '核心概念',
-        expand: true
-      },
-      children: [
-        {
-          data: {
-            text: 'App Router'
-          }
-        },
-        {
-          data: {
-            text: 'Server Components'
-          }
-        },
-        {
-          data: {
-            text: 'Client Components'
-          }
-        }
-      ]
-    },
-    {
-      data: {
-        text: '数据获取',
-        expand: true
-      },
-      children: [
-        {
-          data: {
-            text: 'fetch() API'
-          }
-        },
-        {
-          data: {
-            text: 'async/await'
-          }
-        },
-        {
-          data: {
-            text: '缓存策略'
-          }
-        }
-      ]
-    },
-    {
-      data: {
-        text: '样式处理',
-        expand: true
-      },
-      children: [
-        {
-          data: {
-            text: 'CSS Modules'
-          }
-        },
-        {
-          data: {
-            text: 'Tailwind CSS'
-          }
-        },
-        {
-          data: {
-            text: 'Styled Components'
-          }
-        }
-      ]
-    }
-  ]
+  children: []
 };
 
 export default function Home() {
