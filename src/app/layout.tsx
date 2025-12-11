@@ -31,16 +31,15 @@ export const metadata: Metadata = {
   description: "基于 Next.js 和 simple-mind-map 库的思维导图应用演示",
   keywords: ["Next.js", "思维导图", "simple-mind-map", "React", "TypeScript"],
   authors: [{ name: "Next.js 学习者" }],
-  // 添加主题色配置
-  themeColor: "#000000",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  // 添加视口配置
   maximumScale: 5,
   userScalable: true,
+  // 主题色配置（从 metadata 移到 viewport）
+  themeColor: "#000000",
 };
 
 export default function RootLayout({

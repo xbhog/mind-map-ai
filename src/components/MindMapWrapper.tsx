@@ -12,20 +12,16 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { MindMapData, MindMapOptions } from '@/types/mindmap';
+import type { default as MindMapClientComponent } from './MindMapClient';
 
 interface MindMapWrapperProps {
   // 思维导图的初始数据
-  data?: {
-    data: {
-      text: string;
-      [key: string]: any;
-    };
-    children?: any[];
-  };
+  data?: MindMapData;
   // 组件样式
   style?: React.CSSProperties;
   // 思维导图配置选项
-  options?: any;
+  options?: MindMapOptions;
 }
 
 /**
@@ -43,7 +39,7 @@ export default function MindMapWrapper({
 }: MindMapWrapperProps) {
   // 使用状态管理来确保客户端渲染
   const [isClient, setIsClient] = useState(false);
-  const [MindMapClient, setMindMapClient] = useState<any>(null);
+  const [MindMapClient, setMindMapClient] = useState<typeof MindMapClientComponent | null>(null);
 
   /**
    * 使用 useEffect 确保只在客户端执行

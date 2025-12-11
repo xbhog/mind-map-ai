@@ -19,20 +19,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import MindMap from 'simple-mind-map';
+import type { MindMapData, MindMapOptions, MindMapInstance, MindMapNode } from '@/types/mindmap';
 
 interface MindMapClientProps {
   // 思维导图的初始数据
-  data?: {
-    data: {
-      text: string;
-      [key: string]: any;
-    };
-    children?: any[];
-  };
+  data?: MindMapData;
   // 组件样式
   style?: React.CSSProperties;
   // 思维导图配置选项
-  options?: any;
+  options?: MindMapOptions;
 }
 
 /**
@@ -49,7 +44,7 @@ export default function MindMapClient({
   // 获取思维导图容器的引用
   const mindMapContainerRef = useRef<HTMLDivElement>(null);
   // 存储思维导图实例
-  const mindMapInstanceRef = useRef<any>(null);
+  const mindMapInstanceRef = useRef<MindMapInstance | null>(null);
   // 管理组件加载状态
   const [isLoading, setIsLoading] = useState(true);
   // 管理错误状态
@@ -62,8 +57,11 @@ export default function MindMapClient({
   useEffect(() => {
     // 检查容器是否存在
     if (!mindMapContainerRef.current) {
-      setError('思维导图容器未找到');
-      setIsLoading(false);
+      // 使用 setTimeout 避免在 useEffect 中同步调用 setState
+      setTimeout(() => {
+        setError('思维导图容器未找到');
+        setIsLoading(false);
+      }, 0);
       return;
     }
 
@@ -112,14 +110,14 @@ export default function MindMapClient({
       });
 
       // 保存实例引用
-      mindMapInstanceRef.current = mindMap;
-      
+      mindMapInstanceRef.current = mindMap as MindMapInstance;
+
       // 添加事件监听
-      mindMap.on('node_click', (node: any) => {
+      mindMap.on('node_click', (node: MindMapNode) => {
         console.log('节点被点击:', node);
       });
 
-      mindMap.on('node_dblclick', (node: any) => {
+      mindMap.on('node_dblclick', (node: MindMapNode) => {
         console.log('节点被双击:', node);
       });
 
@@ -135,17 +133,21 @@ export default function MindMapClient({
       };
     } catch (err) {
       console.error('思维导图初始化失败:', err);
-      setError('思维导图初始化失败');
-      setIsLoading(false);
+      // 使用 setTimeout 避免在 useEffect 中同步调用 setState
+      setTimeout(() => {
+        setError('思维导图初始化失败');
+        setIsLoading(false);
+      }, 0);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // 空依赖数组，确保只在组件挂载时执行一次
 
   /**
    * 添加新节点
    * @param {string} text - 节点文本
-   * @param {any} parentNode - 父节点
+   * @param {MindMapNode} parentNode - 父节点
    */
-  const addNode = (text: string = '新节点', parentNode?: any) => {
+  const addNode = (text: string = '新节点', parentNode?: MindMapNode) => {
     if (mindMapInstanceRef.current) {
       try {
         mindMapInstanceRef.current.addNode(text, parentNode);
@@ -170,9 +172,9 @@ export default function MindMapClient({
 
   /**
    * 导出思维导图数据
-   * @returns {any} 思维导图数据
+   * @returns {MindMapData | null} 思维导图数据
    */
-  const exportData = () => {
+  const exportData = (): MindMapData | null => {
     if (mindMapInstanceRef.current) {
       return mindMapInstanceRef.current.getData();
     }
