@@ -24,3 +24,82 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* 思维导图相关样式 */
+.mind-map-client {
+  position: relative;
+  width: 100%;
+}
+
+.mind-map-container {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+.mind-map-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mind-map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 15px;
+  padding: 10px;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+}
+
+@media (prefers-color-scheme: dark) {
+  .mind-map-toolbar {
+    background-color: #1a1a1a;
+    border-color: #333;
+  }
+}
+
+.mind-map-toolbar button {
+  transition: all 0.2s ease-in-out;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.mind-map-toolbar button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.mind-map-toolbar button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+/* 思维导图节点样式优化 */
+.mind-map-container .node {
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.mind-map-container .node:hover {
+  transform: scale(1.05);
+}
+
+.mind-map-container .node.active {
+  filter: drop-shadow(0 0 8px rgba(24, 144, 255, 0.6));
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .mind-map-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .mind-map-toolbar button {
+    width: 100%;
+    margin-right: 0 !important;
+  }
+}
