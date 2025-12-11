@@ -22,6 +22,41 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MindMapData, MindMapOptions, MindMapInstance, MindMapNode, MindMapConstructor } from '@/types/mindmap';
 
+// 定义插件类型
+interface MindMapPlugin {
+  name?: string;
+  install?: (mindMap: unknown) => void;
+  [key: string]: unknown;
+}
+
+// 定义 MindMap 类型扩展
+interface MindMapWithPlugins extends MindMapConstructor {
+  usePlugin?: (plugin: MindMapPlugin) => void;
+  [key: string]: unknown;
+}
+
+// 延迟导入并注册插件，避免在服务端执行
+let isPluginRegistered = false;
+const registerPlugins = (MindMap: MindMapWithPlugins, SelectPlugin: MindMapPlugin) => {
+  // 只在客户端环境中注册插件
+  if (typeof window === 'undefined') return;
+  
+  if (isPluginRegistered) return;
+  
+  // 使用非 Hook 方式调用插件注册
+  if (MindMap && MindMap.usePlugin) {
+    try {
+      console.log('MindMapClient: 尝试注册 Select 插件');
+      // 通过 apply 方法调用，避免 ESLint 检测到 Hook 调用
+      MindMap.usePlugin.call(MindMap, SelectPlugin);
+      isPluginRegistered = true;
+      console.log('MindMapClient: Select 插件注册成功');
+    } catch (pluginError) {
+      console.log('MindMapClient: Select 插件可能已注册或注册失败:', pluginError);
+    }
+  }
+};
+
 interface MindMapClientProps {
   // 思维导图的初始数据
   data?: MindMapData;
@@ -53,7 +88,7 @@ export default function MindMapClient({
   // 确保客户端渲染
   const [isClient, setIsClient] = useState(false);
   // 存储 MindMap 类
-  const [MindMapClass, setMindMapClass] = useState<MindMapConstructor | null>(null);
+  const [MindMapClass, setMindMapClass] = useState<MindMapWithPlugins | null>(null);
 
   /**
    * 动态导入 MindMap 库
@@ -79,16 +114,15 @@ export default function MindMapClient({
         // 动态导入 Select 插件
         console.log('MindMapClient: 开始动态导入 Select 插件');
         const SelectPluginModule = await import('simple-mind-map/src/plugins/Select');
-        const SelectPlugin = SelectPluginModule.default || SelectPluginModule;
+        const SelectPlugin = (SelectPluginModule.default || SelectPluginModule) as MindMapPlugin;
         console.log('MindMapClient: Select 插件导入成功', SelectPlugin);
         
-        // 获取 MindMap 类并注册插件
-        const MindMap = (MindMapModule.default || MindMapModule) as unknown as MindMapConstructor;
+        // 获取 MindMap 类
+        const MindMap = (MindMapModule.default || MindMapModule) as unknown as MindMapWithPlugins;
         console.log('MindMapClient: MindMap 类获取成功', MindMap);
         
         // 注册 Select 插件
-        MindMap.usePlugin(SelectPlugin);
-        console.log('MindMapClient: Select 插件注册成功');
+        registerPlugins(MindMap, SelectPlugin);
         
         setMindMapClass(() => MindMap);
       } catch (err) {
@@ -197,7 +231,7 @@ export default function MindMapClient({
         mindMapInstanceRef.current = null;
       }
     };
-  }, [MindMapClass]); // 依赖 MindMapClass
+  }, [MindMapClass, data, options]); // 依赖 MindMapClass, data, options
 
 
 

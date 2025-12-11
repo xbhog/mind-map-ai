@@ -8,7 +8,7 @@ const nextConfig: NextConfig = {
   
   // 禁用 Turbopack，使用传统的 Webpack
   // 这样可以避免配置冲突
-  webpack: (config, { dev, isServer }) => {
+  webpack: (config, { dev }) => {
     // 开发环境优化
     if (dev) {
       config.resolve.fallback = {
