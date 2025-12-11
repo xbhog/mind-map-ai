@@ -54,6 +54,11 @@ export interface MindMapNode {
   [key: string]: unknown;
 }
 
+// 思维导图构造函数类型
+export interface MindMapConstructor {
+  new (config: MindMapOptions): MindMapInstance;
+}
+
 // 思维导图实例接口
 export interface MindMapInstance {
   addNode: (text: string, parentNode?: MindMapNode) => void;

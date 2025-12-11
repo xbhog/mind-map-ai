@@ -19,14 +19,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { MindMapData, MindMapOptions, MindMapInstance, MindMapNode, MindMapConstructor } from '@/types/mindmap';
 
 interface MindMapClientProps {
   // 思维导图的初始数据
-  data?: any;
+  data?: MindMapData;
   // 组件样式
   style?: React.CSSProperties;
   // 思维导图配置选项
-  options?: any;
+  options?: MindMapOptions;
 }
 
 /**
@@ -43,7 +44,7 @@ export default function MindMapClient({
   // 获取思维导图容器的引用
   const mindMapContainerRef = useRef<HTMLDivElement>(null);
   // 存储思维导图实例
-  const mindMapInstanceRef = useRef<any>(null);
+  const mindMapInstanceRef = useRef<MindMapInstance | null>(null);
   // 管理组件加载状态
   const [isLoading, setIsLoading] = useState(true);
   // 管理错误状态
@@ -51,7 +52,7 @@ export default function MindMapClient({
   // 确保客户端渲染
   const [isClient, setIsClient] = useState(false);
   // 存储 MindMap 类
-  const [MindMapClass, setMindMapClass] = useState<any>(null);
+  const [MindMapClass, setMindMapClass] = useState<MindMapConstructor | null>(null);
 
   /**
    * 动态导入 MindMap 库
@@ -73,7 +74,7 @@ export default function MindMapClient({
         console.log('MindMapClient: 开始动态导入 simple-mind-map');
         const MindMapModule = await import('simple-mind-map');
         console.log('MindMapClient: simple-mind-map 导入成功', MindMapModule);
-        const MindMap = MindMapModule.default || MindMapModule;
+        const MindMap = (MindMapModule.default || MindMapModule) as unknown as MindMapConstructor;
         console.log('MindMapClient: MindMap 类获取成功', MindMap);
         setMindMapClass(() => MindMap);
       } catch (err) {
@@ -152,11 +153,11 @@ export default function MindMapClient({
       mindMapInstanceRef.current = mindMap;
 
       // 添加事件监听
-      mindMap.on('node_click', (node: any) => {
+      mindMap.on('node_click', (node: MindMapNode) => {
         console.log('节点被点击:', node);
       });
 
-      mindMap.on('node_dblclick', (node: any) => {
+      mindMap.on('node_dblclick', (node: MindMapNode) => {
         console.log('节点被双击:', node);
       });
 
@@ -182,9 +183,9 @@ export default function MindMapClient({
   /**
    * 添加新节点
    * @param {string} text - 节点文本
-   * @param {any} parentNode - 父节点
+   * @param {MindMapNode} parentNode - 父节点
    */
-  const addNode = (text: string = '新节点', parentNode?: any) => {
+  const addNode = (text: string = '新节点', parentNode?: MindMapNode) => {
     if (mindMapInstanceRef.current) {
       try {
         mindMapInstanceRef.current.addNode(text, parentNode);
@@ -209,9 +210,9 @@ export default function MindMapClient({
 
   /**
    * 导出思维导图数据
-   * @returns {any | null} 思维导图数据
+   * @returns {MindMapData | null} 思维导图数据
    */
-  const exportData = (): any | null => {
+  const exportData = (): MindMapData | null => {
     if (mindMapInstanceRef.current) {
       return mindMapInstanceRef.current.getData();
     }
