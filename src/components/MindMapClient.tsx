@@ -25,37 +25,41 @@ import type { MindMapData, MindMapOptions, MindMapInstance, MindMapNode, MindMap
 // 定义插件类型
 interface MindMapPlugin {
   name?: string;
-  install?: (mindMap: unknown) => void;
-  [key: string]: unknown;
+  install?: (mindMap: any) => void;
+  [key: string]: any;
 }
 
 // 定义 MindMap 类型扩展
 interface MindMapWithPlugins extends MindMapConstructor {
   usePlugin?: (plugin: MindMapPlugin) => void;
-  [key: string]: unknown;
+  [key: string]: any;
 }
 
 // 延迟导入并注册插件，避免在服务端执行
 let isPluginRegistered = false;
-const registerPlugins = (MindMap: MindMapWithPlugins, SelectPlugin: MindMapPlugin) => {
+
+/**
+ * 注册思维导图插件
+ * 这是一个普通的工具函数，不是 React Hook
+ */
+function registerPlugins(MindMap: MindMapWithPlugins, SelectPlugin: MindMapPlugin): void {
   // 只在客户端环境中注册插件
   if (typeof window === 'undefined') return;
   
   if (isPluginRegistered) return;
   
-  // 使用非 Hook 方式调用插件注册
-  if (MindMap && MindMap.usePlugin) {
+  // 注册插件
+  if (MindMap && typeof MindMap.usePlugin === 'function') {
     try {
       console.log('MindMapClient: 尝试注册 Select 插件');
-      // 通过 apply 方法调用，避免 ESLint 检测到 Hook 调用
-      MindMap.usePlugin.call(MindMap, SelectPlugin);
+      MindMap.usePlugin(SelectPlugin);
       isPluginRegistered = true;
       console.log('MindMapClient: Select 插件注册成功');
     } catch (pluginError) {
       console.log('MindMapClient: Select 插件可能已注册或注册失败:', pluginError);
     }
   }
-};
+}
 
 interface MindMapClientProps {
   // 思维导图的初始数据

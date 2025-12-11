@@ -6,7 +6,7 @@
 export interface MindMapNodeData {
   text: string;
   expand?: boolean;
-  [key: string]: unknown;
+  [key: string]: any; // 允许任意属性
 }
 
 // 思维导图数据结构
@@ -76,5 +76,5 @@ export interface MindMapInstance {
   reset: () => void;
   destroy: () => void;
   on: (event: string, callback: (node: MindMapNode) => void) => void;
-  [key: string]: unknown;
+  [key: string]: any; // 允许任意属性
 }
