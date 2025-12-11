@@ -180,53 +180,7 @@ export default function MindMapClient({
     };
   }, [MindMapClass]); // 依赖 MindMapClass
 
-  /**
-   * 添加新节点
-   * @param {string} text - 节点文本
-   * @param {MindMapNode} parentNode - 父节点
-   */
-  const addNode = (text: string = '新节点', parentNode?: MindMapNode) => {
-    if (mindMapInstanceRef.current) {
-      try {
-        mindMapInstanceRef.current.addNode(text, parentNode);
-      } catch (err) {
-        console.error('添加节点失败:', err);
-      }
-    }
-  };
 
-  /**
-   * 删除选中节点
-   */
-  const removeSelectedNode = () => {
-    if (mindMapInstanceRef.current) {
-      try {
-        mindMapInstanceRef.current.removeNode();
-      } catch (err) {
-        console.error('删除节点失败:', err);
-      }
-    }
-  };
-
-  /**
-   * 导出思维导图数据
-   * @returns {MindMapData | null} 思维导图数据
-   */
-  const exportData = (): MindMapData | null => {
-    if (mindMapInstanceRef.current) {
-      return mindMapInstanceRef.current.getData();
-    }
-    return null;
-  };
-
-  /**
-   * 重置思维导图
-   */
-  const reset = () => {
-    if (mindMapInstanceRef.current) {
-      mindMapInstanceRef.current.reset();
-    }
-  };
 
   // 如果还没有准备好，显示加载状态
   if (!isClient) {
@@ -241,46 +195,7 @@ export default function MindMapClient({
         borderRadius: '8px'
       }}>
         {/* 工具栏占位符 */}
-        <div style={{ 
-          padding: '10px',
-          borderBottom: '1px solid #dee2e6',
-          backgroundColor: '#f8f9fa'
-        }}>
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button disabled style={{ 
-              padding: '5px 10px',
-              backgroundColor: '#ccc',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'not-allowed'
-            }}>添加节点</button>
-            <button disabled style={{ 
-              padding: '5px 10px',
-              backgroundColor: '#ccc',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'not-allowed'
-            }}>删除选中节点</button>
-            <button disabled style={{ 
-              padding: '5px 10px',
-              backgroundColor: '#ccc',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'not-allowed'
-            }}>重置</button>
-            <button disabled style={{ 
-              padding: '5px 10px',
-              backgroundColor: '#ccc',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'not-allowed'
-            }}>导出数据</button>
-          </div>
-        </div>
+        {/* 工具栏占位符已移除 */}
         {/* 加载状态 */}
         <div style={{ 
           flex: 1,
@@ -317,68 +232,7 @@ export default function MindMapClient({
         display: 'flex',
         gap: '10px'
       }}>
-        <button 
-          onClick={() => addNode()}
-          disabled={isLoading || !!error}
-          style={{ 
-            padding: '5px 10px',
-            backgroundColor: isLoading || error ? '#ccc' : '#1890ff',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: isLoading || error ? 'not-allowed' : 'pointer'
-          }}
-        >
-          添加节点
-        </button>
-        <button 
-          onClick={removeSelectedNode}
-          disabled={isLoading || !!error}
-          style={{ 
-            padding: '5px 10px',
-            backgroundColor: isLoading || error ? '#ccc' : '#ff4d4f',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: isLoading || error ? 'not-allowed' : 'pointer'
-          }}
-        >
-          删除选中节点
-        </button>
-        <button 
-          onClick={reset}
-          disabled={isLoading || !!error}
-          style={{ 
-            padding: '5px 10px',
-            backgroundColor: isLoading || error ? '#ccc' : '#52c41a',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: isLoading || error ? 'not-allowed' : 'pointer'
-          }}
-        >
-          重置
-        </button>
-        <button 
-          onClick={() => {
-            const data = exportData();
-            if (data) {
-              console.log('导出的数据:', data);
-              alert('数据已导出到控制台');
-            }
-          }}
-          disabled={isLoading || !!error}
-          style={{ 
-            padding: '5px 10px',
-            backgroundColor: isLoading || error ? '#ccc' : '#722ed1',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: isLoading || error ? 'not-allowed' : 'pointer'
-          }}
-        >
-          导出数据
-        </button>
+        {/* 工具栏按钮已移除 */}
       </div>
 
       {/* 思维导图容器 */}

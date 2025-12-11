@@ -70,46 +70,7 @@ export default function MindMapWrapper({
         borderRadius: '8px'
       }}>
         {/* 工具栏占位符 */}
-        <div style={{ 
-          padding: '10px',
-          borderBottom: '1px solid #dee2e6',
-          backgroundColor: '#f8f9fa'
-        }}>
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <button disabled style={{ 
-              padding: '5px 10px',
-              backgroundColor: '#ccc',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'not-allowed'
-            }}>添加节点</button>
-            <button disabled style={{ 
-              padding: '5px 10px',
-              backgroundColor: '#ccc',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'not-allowed'
-            }}>删除选中节点</button>
-            <button disabled style={{ 
-              padding: '5px 10px',
-              backgroundColor: '#ccc',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'not-allowed'
-            }}>重置</button>
-            <button disabled style={{ 
-              padding: '5px 10px',
-              backgroundColor: '#ccc',
-              color: '#fff',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'not-allowed'
-            }}>导出数据</button>
-          </div>
-        </div>
+        {/* 工具栏占位符已移除 */}
         {/* 加载状态 */}
         <div style={{ 
           flex: 1,
