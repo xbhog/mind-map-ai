@@ -7,6 +7,30 @@ export type SeoMetrics = {
   [key: string]: unknown;
 };
 
+export type ViewData = {
+  transform?: {
+    scaleX?: number;
+    scaleY?: number;
+    shear?: number;
+    rotate?: number;
+    translateX?: number;
+    translateY?: number;
+    originX?: number;
+    originY?: number;
+    translateZ?: number;
+    scaleZ?: number;
+    rotateX?: number;
+    rotateY?: number;
+    rotateZ?: number;
+  };
+  state?: {
+    scale?: number;
+    x?: number;
+    y?: number;
+  };
+  [key: string]: unknown;
+};
+
 export type NodeRow = {
   id: string;
   created_at: string;
@@ -21,6 +45,7 @@ export type NodeRow = {
   seo_metrics: SeoMetrics | null;
   note: string | null;
   source_origin_id: string | null;
+  view_data: ViewData | null;
 };
 
 export type NodePatch = Partial<

@@ -56,13 +56,26 @@ export async function updateNode(id: string, patch: NodePatch): Promise<NodeRow>
   return data as NodeRow;
 }
 
-export async function upsertGraphNodes(rows: NodeUpsert[]): Promise<void> {
+export async function upsertGraphNodes(rows: NodeUpsert[], viewData?: any): Promise<void> {
   const supabase = getSupabaseBrowserClient();
 
   if (!rows.length) return;
 
   const { error } = await supabase.from('nodes').upsert(rows, { onConflict: 'id' });
   if (error) throw error;
+
+  // 如果提供了 viewData，更新根节点的 view_data 字段
+  if (viewData) {
+    const rootNode = rows.find(row => row.type === 'root');
+    if (rootNode) {
+      const { error: viewError } = await supabase
+        .from('nodes')
+        .update({ view_data: viewData })
+        .eq('id', rootNode.id);
+
+      if (viewError) console.warn('Failed to save view data:', viewError);
+    }
+  }
 }
 
 export async function deleteNodesByIds(ids: string[]): Promise<void> {

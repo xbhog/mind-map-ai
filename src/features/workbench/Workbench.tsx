@@ -155,12 +155,15 @@ export default function Workbench() {
       let tree = extractRootTree(getDataResult);
       tree = ensureRootUid(tree, rootId);
 
+      // 提取 view 数据（用于保存根节点位置）
+      const viewData = (getDataResult as any)?.view || null;
+
       // 保存所有节点，但过滤掉已删除的节点
       const upserts = flattenMindMapTreeToUpserts(tree, rootId)
         .filter(node => !deleteIds.includes(node.id));
 
       if (upserts.length) {
-        await upsertGraphNodes(upserts);
+        await upsertGraphNodes(upserts, viewData);
       }
 
       // 刷新缓存，确保获取最新数据
@@ -199,6 +202,19 @@ export default function Workbench() {
         anyMap.extendNodeDataNoStylePropList?.(['nodeType', 'isInPool']);
       } catch {
         // ignore
+      }
+
+      // 恢复根节点的 view 数据（位置信息）
+      if (activeRootId && graphNodes.length) {
+        const rootNode = graphNodes.find(node => node.id === activeRootId && node.type === 'root');
+        if (rootNode?.view_data) {
+          try {
+            // 使用 view.setTransformData 恢复视图位置
+            anyMap.view?.setTransformData?.(rootNode.view_data);
+          } catch (err) {
+            console.warn('Failed to restore view data:', err);
+          }
+        }
       }
 
       instance.on?.('before_show_text_edit', () => {
@@ -249,8 +265,13 @@ export default function Workbench() {
         }
         scheduleSave();
       });
+
+      // 监听视图变化（拖动、缩放等）
+      instance.on?.('view_data_change', () => {
+        scheduleSave();
+      });
     },
-    [queryClient, scheduleSave]
+    [queryClient, scheduleSave, activeRootId, graphNodes]
   );
 
   const handleSpaceKey = useCallback(async () => {
