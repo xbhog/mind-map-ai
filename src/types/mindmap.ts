@@ -6,6 +6,10 @@
 export interface MindMapNodeData {
   text: string;
   expand?: boolean;
+  /** simple-mind-map 内部用于标识节点的唯一 id */
+  uid?: string;
+  /** simple-mind-map 标签（用于 ⭐ / KD 等徽章） */
+  tag?: Array<string | { text: string; style?: Record<string, unknown> }>;
   [key: string]: any; // 允许任意属性
 }
 
@@ -73,8 +77,16 @@ export interface MindMapInstance {
   addNode: (text: string, parentNode?: MindMapNode) => void;
   removeNode: () => void;
   getData: () => MindMapData;
+  setData?: (data: MindMapData) => void;
+  updateData?: (data: MindMapData) => void;
   reset: () => void;
   destroy: () => void;
-  on: (event: string, callback: (node: MindMapNode) => void) => void;
+  on: (event: string, callback: (...args: any[]) => void) => void;
+  keyCommand?: {
+    addShortcut?: (key: string, handler: () => void) => void;
+  };
+  $bus?: {
+    $on?: (event: string, handler: (...args: any[]) => void) => void;
+  };
   [key: string]: any; // 允许任意属性
 }
