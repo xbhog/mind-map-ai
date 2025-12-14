@@ -17,6 +17,9 @@ type WorkbenchState = {
   selectedNodeId: string | null;
   setSelectedNodeId: (nodeId: string | null) => void;
 
+  isNodeEditing: boolean;
+  setIsNodeEditing: (isEditing: boolean) => void;
+
   saveStatus: SaveStatus;
   setSaveStatus: (status: SaveStatus) => void;
   lastSaveTime: number | null;
@@ -38,6 +41,9 @@ export const useWorkbenchStore = create<WorkbenchState>((set) => ({
 
   selectedNodeId: null,
   setSelectedNodeId: (selectedNodeId) => set({ selectedNodeId }),
+
+  isNodeEditing: false,
+  setIsNodeEditing: (isNodeEditing) => set({ isNodeEditing }),
 
   saveStatus: 'idle',
   setSaveStatus: (saveStatus) => set({ saveStatus }),

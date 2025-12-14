@@ -44,6 +44,7 @@ export default function Workbench() {
   const setActiveRootId = useWorkbenchStore((s) => s.setActiveRootId);
 
   const setSelectedNodeId = useWorkbenchStore((s) => s.setSelectedNodeId);
+  const setIsNodeEditing = useWorkbenchStore((s) => s.setIsNodeEditing);
 
   const setSaveStatus = useWorkbenchStore((s) => s.setSaveStatus);
   const setLastSaveTime = useWorkbenchStore((s) => s.setLastSaveTime);
@@ -112,6 +113,9 @@ export default function Workbench() {
   }, [activeRootId, graphNodes, supabaseAvailable, fallbackRootId]);
 
   const scheduleSave = useCallback(() => {
+    // 如果正在编辑节点文本，不触发自动保存
+    if (isTextEditingRef.current) return;
+
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
 
     saveTimerRef.current = window.setTimeout(() => {
@@ -199,10 +203,14 @@ export default function Workbench() {
 
       instance.on?.('before_show_text_edit', () => {
         isTextEditingRef.current = true;
+        setIsNodeEditing(true);
       });
 
       instance.on?.('hide_text_edit', () => {
         isTextEditingRef.current = false;
+        setIsNodeEditing(false);
+        // 编辑结束后触发一次保存
+        scheduleSave();
       });
 
       instance.on?.('data_change', () => {

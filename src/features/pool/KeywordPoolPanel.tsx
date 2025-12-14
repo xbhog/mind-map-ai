@@ -41,28 +41,67 @@ export function KeywordPoolPanel({ onPivot }: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="mb-2 text-xs text-zinc-500">双击行或点 🚀 启动 开始新的飞轮。</div>
+      <div className="mb-3 text-xs text-zinc-500">双击卡片或点击 🚀 按钮开始新的飞轮</div>
 
-      <div className="flex-1 overflow-auto rounded-md border border-zinc-200 bg-white">
-        <table className="w-full table-auto border-collapse text-sm">
-          <thead className="sticky top-0 bg-zinc-50 text-xs text-zinc-600">
-            <tr>
-              <th className="px-3 py-2 text-left font-medium">关键词</th>
-              <th className="px-3 py-2 text-left font-medium">流量</th>
-              <th className="px-3 py-2 text-left font-medium">状态</th>
-              <th className="px-3 py-2 text-right font-medium">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {nodes.map((row) => {
-              const vol = typeof row.seo_metrics?.vol === 'number' ? row.seo_metrics.vol : '';
-              const status = (row.pool_status ?? 'seed') as PoolStatus;
-              const isPivoting = pivotingId === row.id;
+      <div className="flex-1 space-y-2 overflow-auto">
+        {nodes.map((row) => {
+          const vol = typeof row.seo_metrics?.vol === 'number' ? row.seo_metrics.vol : null;
+          const status = (row.pool_status ?? 'seed') as PoolStatus;
+          const isPivoting = pivotingId === row.id;
+          const statusLabel = STATUS_OPTIONS.find((opt) => opt.value === status)?.label ?? '🆕 待挖掘';
 
-              return (
-                <tr
-                  key={row.id}
-                  onDoubleClick={async () => {
+          return (
+            <div
+              key={row.id}
+              onDoubleClick={async () => {
+                setPivotingId(row.id);
+                try {
+                  await onPivot(row);
+                } finally {
+                  setPivotingId(null);
+                }
+              }}
+              className="group cursor-pointer rounded-lg border border-zinc-200 bg-white p-3 transition-all hover:border-zinc-300 hover:shadow-sm"
+            >
+              {/* 关键词 + 流量 */}
+              <div className="mb-2 flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="break-words text-sm font-medium text-zinc-900 leading-snug">
+                    {row.content}
+                  </div>
+                </div>
+                {vol !== null && (
+                  <div className="shrink-0 rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
+                    {vol.toLocaleString()}
+                  </div>
+                )}
+              </div>
+
+              {/* 状态选择器 + 启动按钮 */}
+              <div className="flex items-center gap-2">
+                <div className="flex-1">
+                  <select
+                    value={status}
+                    onChange={async (e) => {
+                      e.stopPropagation();
+                      const next = e.target.value as PoolStatus;
+                      await setPoolStatus(row.id, next);
+                      queryClient.invalidateQueries({ queryKey: ['pool'] });
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs outline-none transition-colors focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
+                  >
+                    {STATUS_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  type="button"
+                  onClick={async (e) => {
+                    e.stopPropagation();
                     setPivotingId(row.id);
                     try {
                       await onPivot(row);
@@ -70,51 +109,15 @@ export function KeywordPoolPanel({ onPivot }: Props) {
                       setPivotingId(null);
                     }
                   }}
-                  className="cursor-default border-t border-zinc-100 hover:bg-zinc-50"
+                  disabled={isPivoting}
+                  className="shrink-0 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <td className="px-3 py-2">
-                    <div className="line-clamp-2 break-words">{row.content}</div>
-                  </td>
-                  <td className="px-3 py-2 text-zinc-700">{vol}</td>
-                  <td className="px-3 py-2">
-                    <select
-                      value={status}
-                      onChange={async (e) => {
-                        const next = e.target.value as PoolStatus;
-                        await setPoolStatus(row.id, next);
-                        queryClient.invalidateQueries({ queryKey: ['pool'] });
-                      }}
-                      className="w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm outline-none focus:border-zinc-400"
-                    >
-                      {STATUS_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="px-3 py-2 text-right">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        setPivotingId(row.id);
-                        try {
-                          await onPivot(row);
-                        } finally {
-                          setPivotingId(null);
-                        }
-                      }}
-                      disabled={isPivoting}
-                      className="rounded-md border border-zinc-200 bg-white px-3 py-1 text-sm hover:bg-zinc-50 disabled:opacity-50"
-                    >
-                      {isPivoting ? '启动中...' : '🚀 启动'}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  {isPivoting ? '启动中' : '🚀 启动'}
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

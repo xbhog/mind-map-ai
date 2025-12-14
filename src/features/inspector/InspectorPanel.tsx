@@ -22,6 +22,7 @@ export function InspectorPanel({ graphNodes }: Props) {
   const queryClient = useQueryClient();
   const selectedNodeId = useWorkbenchStore((s) => s.selectedNodeId);
   const activeRootId = useWorkbenchStore((s) => s.activeRootId);
+  const isNodeEditing = useWorkbenchStore((s) => s.isNodeEditing);
 
   const { data: node, isLoading, error } = useQuery({
     queryKey: ['node', selectedNodeId],
@@ -111,6 +112,33 @@ export function InspectorPanel({ graphNodes }: Props) {
 
   if (error || !node) {
     return <div className="text-sm text-red-600">节点加载失败</div>;
+  }
+
+  // 如果正在编辑节点，显示提示并禁用操作
+  if (isNodeEditing) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+        <div className="rounded-full bg-blue-50 p-3">
+          <svg
+            className="h-6 w-6 text-blue-600"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
+            />
+          </svg>
+        </div>
+        <div className="space-y-1">
+          <div className="text-sm font-medium text-zinc-900">正在编辑节点</div>
+          <div className="text-xs text-zinc-500">完成编辑后可查看详情</div>
+        </div>
+      </div>
+    );
   }
 
   return (
