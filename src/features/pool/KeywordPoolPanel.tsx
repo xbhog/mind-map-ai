@@ -36,7 +36,7 @@ export function KeywordPoolPanel({ onPivot }: Props) {
   }
 
   if (!nodes.length) {
-    return <div className="text-sm text-zinc-500">还没有入库的关键词。选中节点按 Space 入库。</div>;
+    return <div className="text-sm text-zinc-500">还没有入库的关键词。选中节点按 Alt+S 入库。</div>;
   }
 
   return (

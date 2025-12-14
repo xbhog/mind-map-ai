@@ -43,6 +43,7 @@ export type MindMapClientProps = {
   onNodeClick?: (node: MindMapNode) => void;
   onNodeDoubleClick?: (node: MindMapNode) => void;
   onInstanceReady?: (instance: MindMapInstance) => void;
+  onSpaceKey?: () => void;
 };
 
 export default function MindMapClient({
@@ -52,6 +53,7 @@ export default function MindMapClient({
   onNodeClick,
   onNodeDoubleClick,
   onInstanceReady,
+  onSpaceKey,
 }: MindMapClientProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -104,6 +106,7 @@ export default function MindMapClient({
           layout: 'logicalStructure',
           theme: 'default',
           enableShortcutOnlyWhenMouseInSvg: false,
+          initRootNodePosition: { x: 100, y: 300 },
           themeConfig: {
             backgroundColor: '#fafafa',
             lineColor: '#a3a3a3',
@@ -219,6 +222,13 @@ export default function MindMapClient({
         }
       }
 
+      // Alt+S 保存到词池，不需要焦点检查
+      if (e.altKey && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        onSpaceKey?.();
+        return;
+      }
+
       const wrapper = wrapperRef.current;
       if (!wrapper) return;
 
@@ -266,7 +276,7 @@ export default function MindMapClient({
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, []);
+  }, [onSpaceKey]);
 
   return (
     <div

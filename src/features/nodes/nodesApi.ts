@@ -177,3 +177,32 @@ export async function upsertNodeContentWithAutoType(id: string, content: string)
   const nextType = detectNodeType(content);
   return updateNode(id, { content, type: nextType });
 }
+
+export async function fetchAllRootNodes(): Promise<NodeRow[]> {
+  const supabase = getSupabaseBrowserClient();
+
+  const { data, error } = await supabase
+    .from('nodes')
+    .select('*')
+    .eq('type', 'root')
+    .is('parent_id', null)
+    .order('updated_at', { ascending: false });
+
+  if (error) throw error;
+  return (data ?? []) as NodeRow[];
+}
+
+export async function deleteRootNode(rootId: string): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+
+  const { error } = await supabase
+    .from('nodes')
+    .delete()
+    .eq('root_id', rootId);
+
+  if (error) throw error;
+}
+
+export async function updateRootNodeTitle(rootId: string, newTitle: string): Promise<NodeRow> {
+  return updateNode(rootId, { content: newTitle });
+}

@@ -18,6 +18,8 @@ import type { MindMapData, MindMapInstance } from '@/types/mindmap';
 import { collectUidsFromTree, ensureRootUid, ensureTreeUidsAreUuid, extractRootTree, flattenMindMapTreeToUpserts } from '@/lib/mindmapSync';
 import { InspectorPanel } from '@/features/inspector/InspectorPanel';
 import { KeywordPoolPanel } from '@/features/pool/KeywordPoolPanel';
+import { SaveStatusIndicator } from '@/features/workbench/SaveStatusIndicator';
+import { MapListDropdown } from '@/features/workbench/MapListDropdown';
 import type { NodeRow } from '@/types/nodes';
 
 const LAST_ROOT_KEY = 'mindmap:last_root_id';
@@ -42,6 +44,10 @@ export default function Workbench() {
   const setActiveRootId = useWorkbenchStore((s) => s.setActiveRootId);
 
   const setSelectedNodeId = useWorkbenchStore((s) => s.setSelectedNodeId);
+
+  const setSaveStatus = useWorkbenchStore((s) => s.setSaveStatus);
+  const setLastSaveTime = useWorkbenchStore((s) => s.setLastSaveTime);
+  const setSaveError = useWorkbenchStore((s) => s.setSaveError);
 
   const mindMapRef = useRef<MindMapInstance | null>(null);
   const isTextEditingRef = useRef(false);
@@ -129,28 +135,42 @@ export default function Workbench() {
     }
 
     savingRef.current = true;
+    setSaveStatus('saving');
 
     try {
-      const getDataResult = mindMap.getData?.(true) ?? mindMap.getData?.() ?? null;
-      if (!getDataResult) return;
-
-      let tree = extractRootTree(getDataResult);
-      tree = ensureRootUid(tree, rootId);
-
-      // 删除队列中的节点
+      // 先立即处理删除队列，确保删除操作在upsert之前完成
       const deleteIds = Array.from(deleteQueueRef.current);
       deleteQueueRef.current.clear();
       if (deleteIds.length) {
         await deleteNodesByIds(deleteIds);
       }
 
-      // 保存所有节点
-      const upserts = flattenMindMapTreeToUpserts(tree, rootId);
-      await upsertGraphNodes(upserts);
+      const getDataResult = mindMap.getData?.(true) ?? mindMap.getData?.() ?? null;
+      if (!getDataResult) return;
+
+      let tree = extractRootTree(getDataResult);
+      tree = ensureRootUid(tree, rootId);
+
+      // 保存所有节点，但过滤掉已删除的节点
+      const upserts = flattenMindMapTreeToUpserts(tree, rootId)
+        .filter(node => !deleteIds.includes(node.id));
+
+      if (upserts.length) {
+        await upsertGraphNodes(upserts);
+      }
+
+      // 刷新缓存，确保获取最新数据
+      queryClient.invalidateQueries({ queryKey: ['graph', rootId] });
 
       window.localStorage.setItem(LAST_ROOT_KEY, rootId);
+
+      setSaveStatus('saved');
+      setLastSaveTime(Date.now());
+      setSaveError(null);
     } catch (err) {
       console.error('保存失败:', err);
+      setSaveStatus('error');
+      setSaveError(err instanceof Error ? err.message : '请检查 Supabase 连接与表结构');
       setBootError('保存失败：' + (err instanceof Error ? err.message : '请检查 Supabase 连接与表结构'));
     } finally {
       savingRef.current = false;
@@ -161,7 +181,7 @@ export default function Workbench() {
         scheduleSave(); // 触发下一次保存
       }
     }
-  }, [activeRootId, scheduleSave]);
+  }, [activeRootId, scheduleSave, setSaveStatus, setLastSaveTime, setSaveError]);
 
   saveNowRef.current = saveNow;
 
@@ -214,30 +234,30 @@ export default function Workbench() {
 
       instance.on?.('data_change_detail', (arr: any[]) => {
         for (const item of arr ?? []) {
-          if (item?.type !== 'delete') continue;
+          const action = item?.action ?? item?.type;
+          if (action !== 'delete') continue;
           const ids = collectUidsFromTree(item.data as MindMapData);
           ids.forEach((id) => deleteQueueRef.current.add(id));
         }
         scheduleSave();
       });
-
-      instance.keyCommand?.addShortcut?.('Space', async () => {
-        if (!supabaseAvailable) return;
-        if (isTextEditingRef.current) return;
-        const selected = useWorkbenchStore.getState().selectedNodeId;
-        if (!selected) return;
-
-        try {
-          await toggleNodeInPool(selected);
-          queryClient.invalidateQueries({ queryKey: ['pool'] });
-          setRightTab('pool');
-        } catch (err) {
-          console.error(err);
-        }
-      });
     },
-    [queryClient, scheduleSave, setRightTab, setSelectedNodeId]
+    [queryClient, scheduleSave]
   );
+
+  const handleSpaceKey = useCallback(async () => {
+    if (!supabaseAvailable) return;
+    const selected = useWorkbenchStore.getState().selectedNodeId;
+    if (!selected) return;
+
+    try {
+      await toggleNodeInPool(selected);
+      queryClient.invalidateQueries({ queryKey: ['pool'] });
+      setRightTab('pool');
+    } catch (err) {
+      console.error(err);
+    }
+  }, [supabaseAvailable, queryClient, setRightTab]);
 
   const handlePivot = useCallback(
     async (node: NodeRow) => {
@@ -265,10 +285,12 @@ export default function Workbench() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-lg font-semibold text-zinc-900">SEO 找词飞轮工作台</h1>
-              <div className="text-xs text-zinc-500">左图右库 · Tab/Enter/Delete/Space</div>
+              <div className="text-xs text-zinc-500">左图右库 · Tab/Enter/Delete/Alt+S</div>
             </div>
-            <div className="text-xs text-zinc-500">
-              Root: <span className="font-mono">{activeRootId?.slice(0, 8) ?? '—'}</span>
+
+            <div className="flex items-center gap-4">
+              {supabaseAvailable && <MapListDropdown />}
+              {supabaseAvailable && <SaveStatusIndicator />}
             </div>
           </div>
         </header>
@@ -288,6 +310,7 @@ export default function Workbench() {
                 if (uid) setSelectedNodeId(uid);
               }}
               onInstanceReady={handleInstanceReady}
+              onSpaceKey={handleSpaceKey}
             />
           </div>
         </div>
@@ -354,4 +377,3 @@ export default function Workbench() {
     </div>
   );
 }
-

@@ -1,6 +1,7 @@
 ﻿import { create } from 'zustand';
 
 export type RightTab = 'inspector' | 'pool';
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 type WorkbenchState = {
   rightTab: RightTab;
@@ -15,6 +16,13 @@ type WorkbenchState = {
 
   selectedNodeId: string | null;
   setSelectedNodeId: (nodeId: string | null) => void;
+
+  saveStatus: SaveStatus;
+  setSaveStatus: (status: SaveStatus) => void;
+  lastSaveTime: number | null;
+  setLastSaveTime: (time: number) => void;
+  saveError: string | null;
+  setSaveError: (error: string | null) => void;
 };
 
 export const useWorkbenchStore = create<WorkbenchState>((set) => ({
@@ -30,4 +38,11 @@ export const useWorkbenchStore = create<WorkbenchState>((set) => ({
 
   selectedNodeId: null,
   setSelectedNodeId: (selectedNodeId) => set({ selectedNodeId }),
+
+  saveStatus: 'idle',
+  setSaveStatus: (saveStatus) => set({ saveStatus }),
+  lastSaveTime: null,
+  setLastSaveTime: (lastSaveTime) => set({ lastSaveTime }),
+  saveError: null,
+  setSaveError: (saveError) => set({ saveError }),
 }));

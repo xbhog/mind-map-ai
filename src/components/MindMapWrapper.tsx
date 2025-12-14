@@ -12,6 +12,7 @@ export type MindMapWrapperProps = {
   onNodeClick?: (node: MindMapNode) => void;
   onNodeDoubleClick?: (node: MindMapNode) => void;
   onInstanceReady?: (instance: MindMapInstance) => void;
+  onSpaceKey?: () => void;
 };
 
 export default function MindMapWrapper({
@@ -22,6 +23,7 @@ export default function MindMapWrapper({
   onNodeClick,
   onNodeDoubleClick,
   onInstanceReady,
+  onSpaceKey,
 }: MindMapWrapperProps) {
   const [isClient, setIsClient] = useState(false);
   const [MindMapClient, setMindMapClient] = useState<typeof MindMapClientComponent | null>(null);
@@ -63,6 +65,7 @@ export default function MindMapWrapper({
         onNodeClick={onNodeClick}
         onNodeDoubleClick={onNodeDoubleClick}
         onInstanceReady={onInstanceReady}
+        onSpaceKey={onSpaceKey}
       />
     </div>
   );
