@@ -57,6 +57,7 @@ export default function Workbench() {
   const deleteQueueRef = useRef<Set<string>>(new Set());
   const savingRef = useRef(false);
   const saveQueueRef = useRef<boolean>(false);
+  const hasUserEditedRef = useRef<boolean>(false); // 标记用户是否进行过编辑操作
 
   const [bootError, setBootError] = useState<string | null>(null);
 
@@ -84,6 +85,11 @@ export default function Workbench() {
       }
     })();
   }, [setActiveRootId]);
+
+  // 切换导图时重置编辑标志
+  useEffect(() => {
+    hasUserEditedRef.current = false;
+  }, [activeRootId]);
 
   const graphQuery = useQuery({
     queryKey: ['graph', activeRootId],
@@ -115,6 +121,9 @@ export default function Workbench() {
   const scheduleSave = useCallback(() => {
     // 如果正在编辑节点文本，不触发自动保存
     if (isTextEditingRef.current) return;
+
+    // 如果用户从未编辑过，不触发自动保存
+    if (!hasUserEditedRef.current) return;
 
     if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
 
@@ -225,6 +234,8 @@ export default function Workbench() {
       instance.on?.('hide_text_edit', () => {
         isTextEditingRef.current = false;
         setIsNodeEditing(false);
+        // 标记用户已编辑
+        hasUserEditedRef.current = true;
         // 编辑结束后触发一次保存
         scheduleSave();
       });
@@ -263,11 +274,15 @@ export default function Workbench() {
           const ids = collectUidsFromTree(item.data as MindMapData);
           ids.forEach((id) => deleteQueueRef.current.add(id));
         }
+        // 标记用户已编辑（添加/删除节点）
+        hasUserEditedRef.current = true;
         scheduleSave();
       });
 
       // 监听视图变化（拖动、缩放等）
       instance.on?.('view_data_change', () => {
+        // 标记用户已编辑（拖动视图）
+        hasUserEditedRef.current = true;
         scheduleSave();
       });
     },
@@ -280,6 +295,8 @@ export default function Workbench() {
     if (!selected) return;
 
     try {
+      // 标记用户已编辑（入库操作）
+      hasUserEditedRef.current = true;
       await toggleNodeInPool(selected);
       queryClient.invalidateQueries({ queryKey: ['pool'] });
       setRightTab('pool');

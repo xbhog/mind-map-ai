@@ -103,15 +103,91 @@ export function InspectorPanel({ graphNodes }: Props) {
   };
 
   if (!selectedNodeId) {
-    return <div className="text-sm text-zinc-500">选择一个节点以查看详情。</div>;
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+        <div className="rounded-full bg-zinc-100 p-3">
+          <svg
+            className="h-6 w-6 text-zinc-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+            />
+          </svg>
+        </div>
+        <div className="space-y-1">
+          <div className="text-sm font-medium text-zinc-900">未选择节点</div>
+          <div className="text-xs text-zinc-500">点击画布中的节点查看详情</div>
+        </div>
+      </div>
+    );
   }
 
   if (isLoading) {
-    return <div className="text-sm text-zinc-500">加载中...</div>;
+    return (
+      <div className="flex h-full flex-col items-center justify-center">
+        <div className="text-sm text-zinc-500">加载中...</div>
+      </div>
+    );
   }
 
-  if (error || !node) {
-    return <div className="text-sm text-red-600">节点加载失败</div>;
+  // 只有在确实发生错误时才显示错误提示
+  if (error) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+        <div className="rounded-full bg-red-50 p-3">
+          <svg
+            className="h-6 w-6 text-red-600"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+        </div>
+        <div className="space-y-1">
+          <div className="text-sm font-medium text-red-600">节点加载失败</div>
+          <div className="text-xs text-zinc-500">请尝试重新选择节点</div>
+        </div>
+      </div>
+    );
+  }
+
+  // 如果没有错误但也没有数据,说明节点不存在
+  if (!node) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
+        <div className="rounded-full bg-amber-50 p-3">
+          <svg
+            className="h-6 w-6 text-amber-600"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+        </div>
+        <div className="space-y-1">
+          <div className="text-sm font-medium text-amber-600">节点不存在</div>
+          <div className="text-xs text-zinc-500">该节点可能已被删除</div>
+        </div>
+      </div>
+    );
   }
 
   // 如果正在编辑节点，显示提示并禁用操作
