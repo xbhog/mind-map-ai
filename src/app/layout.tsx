@@ -4,7 +4,7 @@ import { Providers } from './providers';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 export const metadata: Metadata = {
-  title: 'SEO 找词飞轮工作台',
+  title: '飞轮工作台',
   description: '左图右库：基于思维导图与数据库的 SEO 资产管理系统',
 };
 

@@ -313,7 +313,7 @@ export default function Workbench() {
         <header className="border-b border-zinc-200 bg-white px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-lg font-semibold text-zinc-900">SEO 找词飞轮工作台</h1>
+              <h1 className="text-lg font-semibold text-zinc-900">飞轮工作台</h1>
               <div className="text-xs text-zinc-500">左图右库 · Tab/Enter/Delete/Alt+S</div>
             </div>
 
