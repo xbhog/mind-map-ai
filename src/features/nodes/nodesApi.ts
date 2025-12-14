@@ -61,10 +61,24 @@ export async function upsertGraphNodes(rows: NodeUpsert[], viewData?: any): Prom
 
   if (!rows.length) return;
 
+  // 1. 先检查URL节点是否有重复
+  const urlNodes = rows.filter(row => row.type === 'url' && row.content);
+  if (urlNodes.length > 0) {
+    for (const urlNode of urlNodes) {
+      const duplicate = await checkUrlDuplicate(urlNode.content!, urlNode.id);
+      if (duplicate) {
+        throw new Error(
+          `URL重复: "${urlNode.content}" 已存在于节点 "${duplicate.content.slice(0, 50)}..."`
+        );
+      }
+    }
+  }
+
+  // 2. 保存到nodes表
   const { error } = await supabase.from('nodes').upsert(rows, { onConflict: 'id' });
   if (error) throw error;
 
-  // 如果提供了 viewData，更新根节点的 view_data 字段
+  // 3. 如果提供了 viewData，更新根节点的 view_data 字段
   if (viewData) {
     const rootNode = rows.find(row => row.type === 'root');
     if (rootNode) {
@@ -74,6 +88,21 @@ export async function upsertGraphNodes(rows: NodeUpsert[], viewData?: any): Prom
         .eq('id', rootNode.id);
 
       if (viewError) console.warn('Failed to save view data:', viewError);
+    }
+  }
+
+  // 4. 为URL节点创建url_analysis记录
+  if (urlNodes.length > 0) {
+    for (const urlNode of urlNodes) {
+      try {
+        await upsertUrlAnalysis(urlNode.id!, urlNode.content!, {
+          is_analyzed: false,
+          note: null,
+        });
+      } catch (err) {
+        // 这里不应该再有重复错误,因为已经提前检测了
+        console.warn('Failed to upsert url_analysis for node:', urlNode.id, err);
+      }
     }
   }
 }
@@ -182,8 +211,41 @@ export async function cloneFirstLevelChildrenToNewRoot(params: {
 
   if (!clones.length) return;
 
-  const { error: insertError } = await supabase.from('nodes').insert(clones);
+  // 检查URL节点是否有重复
+  const urlClones = clones.filter(clone => clone.type === 'url' && clone.content);
+  if (urlClones.length > 0) {
+    for (const urlClone of urlClones) {
+      const duplicate = await checkUrlDuplicate(urlClone.content!);
+      if (duplicate) {
+        throw new Error(
+          `URL重复: "${urlClone.content}" 已存在于节点 "${duplicate.content.slice(0, 50)}..."`
+        );
+      }
+    }
+  }
+
+  const { data: insertedNodes, error: insertError } = await supabase
+    .from('nodes')
+    .insert(clones)
+    .select('*');
   if (insertError) throw insertError;
+
+  // 为URL节点创建url_analysis记录
+  const urlNodes = (insertedNodes ?? []).filter(
+    (node: NodeRow) => node.type === 'url' && node.content
+  );
+  if (urlNodes.length > 0) {
+    for (const urlNode of urlNodes) {
+      try {
+        await upsertUrlAnalysis(urlNode.id, urlNode.content!, {
+          is_analyzed: false,
+          note: null,
+        });
+      } catch (err) {
+        console.warn('Failed to upsert url_analysis for cloned node:', urlNode.id, err);
+      }
+    }
+  }
 }
 
 export async function upsertNodeContentWithAutoType(id: string, content: string): Promise<NodeRow> {
@@ -218,4 +280,96 @@ export async function deleteRootNode(rootId: string): Promise<void> {
 
 export async function updateRootNodeTitle(rootId: string, newTitle: string): Promise<NodeRow> {
   return updateNode(rootId, { content: newTitle });
+}
+
+// ============================================
+// URL分析相关API函数
+// ============================================
+
+import type { UrlAnalysis, UrlAnalysisPatch, UrlAnalysisInsert } from '@/types/urlAnalysis';
+import { normalizeUrl } from '@/lib/urlUtils';
+
+/**
+ * 检查URL是否重复
+ * @param url - 原始URL字符串
+ * @param excludeNodeId - 排除的节点ID (用于编辑场景)
+ * @returns 如果URL已存在,返回重复的节点信息;否则返回null
+ */
+export async function checkUrlDuplicate(
+  url: string,
+  excludeNodeId?: string
+): Promise<NodeRow | null> {
+  const supabase = getSupabaseBrowserClient();
+  const normalized = normalizeUrl(url);
+
+  let query = supabase
+    .from('url_analysis')
+    .select('node_id')
+    .eq('normalized_url', normalized);
+
+  if (excludeNodeId) {
+    query = query.neq('node_id', excludeNodeId);
+  }
+
+  const { data: urlAnalysisData, error: urlError } = await query.maybeSingle();
+  if (urlError) throw urlError;
+  if (!urlAnalysisData) return null;
+
+  const { data: nodeData, error: nodeError } = await supabase
+    .from('nodes')
+    .select('*')
+    .eq('id', urlAnalysisData.node_id)
+    .single();
+
+  if (nodeError) throw nodeError;
+  return nodeData as NodeRow;
+}
+
+/**
+ * 获取URL节点的分析数据
+ * @param nodeId - 节点ID
+ * @returns URL分析数据,如果不存在返回null
+ */
+export async function fetchUrlAnalysis(nodeId: string): Promise<UrlAnalysis | null> {
+  const supabase = getSupabaseBrowserClient();
+
+  const { data, error } = await supabase
+    .from('url_analysis')
+    .select('*')
+    .eq('node_id', nodeId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as UrlAnalysis | null;
+}
+
+/**
+ * 插入或更新URL分析数据
+ * @param nodeId - 节点ID
+ * @param url - URL字符串 (用于生成 normalized_url)
+ * @param patch - 要更新的字段
+ */
+export async function upsertUrlAnalysis(
+  nodeId: string,
+  url: string,
+  patch?: UrlAnalysisPatch
+): Promise<UrlAnalysis> {
+  const supabase = getSupabaseBrowserClient();
+  const normalized = normalizeUrl(url);
+
+  const upsertData: UrlAnalysisInsert = {
+    node_id: nodeId,
+    normalized_url: normalized,
+    is_analyzed: patch?.is_analyzed ?? false,
+    note: patch?.note ?? null,
+  };
+
+  const { data, error } = await supabase
+    .from('url_analysis')
+    .upsert(upsertData, { onConflict: 'node_id' })
+    .select('*')
+    .single();
+
+  if (error) throw error;
+  return data as UrlAnalysis;
 }

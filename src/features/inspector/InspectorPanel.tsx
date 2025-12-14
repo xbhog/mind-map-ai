@@ -2,8 +2,16 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { detectNodeType, fetchNode, updateNode } from '@/features/nodes/nodesApi';
+import {
+  detectNodeType,
+  fetchNode,
+  updateNode,
+  checkUrlDuplicate,
+  fetchUrlAnalysis,
+  upsertUrlAnalysis,
+} from '@/features/nodes/nodesApi';
 import { useWorkbenchStore } from '@/store/workbenchStore';
+import { formatUrlForDisplay } from '@/lib/urlUtils';
 import type { NodeRow } from '@/types/nodes';
 
 type Props = {
@@ -24,10 +32,18 @@ export function InspectorPanel({ graphNodes }: Props) {
   const activeRootId = useWorkbenchStore((s) => s.activeRootId);
   const isNodeEditing = useWorkbenchStore((s) => s.isNodeEditing);
 
+  // 查询节点基本信息
   const { data: node, isLoading, error } = useQuery({
     queryKey: ['node', selectedNodeId],
     queryFn: () => fetchNode(selectedNodeId as string),
     enabled: Boolean(selectedNodeId),
+  });
+
+  // 查询URL分析数据 (仅对URL节点)
+  const { data: urlAnalysis } = useQuery({
+    queryKey: ['url-analysis', selectedNodeId],
+    queryFn: () => fetchUrlAnalysis(selectedNodeId as string),
+    enabled: Boolean(selectedNodeId && node?.type === 'url'),
   });
 
   const byId = useMemo(() => {
@@ -41,26 +57,45 @@ export function InspectorPanel({ graphNodes }: Props) {
     return byId.get(node.parent_id)?.content ?? '';
   }, [byId, node?.parent_id]);
 
+  // ===== 关键词节点字段 =====
   const [content, setContent] = useState('');
   const [vol, setVol] = useState('');
   const [kd, setKd] = useState('');
-  const [note, setNote] = useState('');
+  const [keywordNote, setKeywordNote] = useState('');
+
+  // ===== URL节点字段 =====
+  const [urlContent, setUrlContent] = useState('');
+  const [isAnalyzed, setIsAnalyzed] = useState(false);
+  const [analysisNote, setAnalysisNote] = useState('');
+
+  // ===== 通用状态 =====
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [duplicateError, setDuplicateError] = useState<string | null>(null);
 
+  // 初始化表单数据
   useEffect(() => {
     if (!node) return;
 
-    setContent(node.content ?? '');
-    setVol(typeof node.seo_metrics?.vol === 'number' ? String(node.seo_metrics.vol) : '');
-    setKd(typeof node.seo_metrics?.kd === 'number' ? String(node.seo_metrics.kd) : '');
-    setNote(node.note ?? '');
+    if (node.type === 'url') {
+      // URL节点
+      setUrlContent(node.content ?? '');
+      setIsAnalyzed(urlAnalysis?.is_analyzed ?? false);
+      setAnalysisNote(urlAnalysis?.note ?? '');
+    } else {
+      // 关键词节点
+      setContent(node.content ?? '');
+      setVol(typeof node.seo_metrics?.vol === 'number' ? String(node.seo_metrics.vol) : '');
+      setKd(typeof node.seo_metrics?.kd === 'number' ? String(node.seo_metrics.kd) : '');
+      setKeywordNote(node.note ?? '');
+    }
+
     setSaveError(null);
-  }, [node]);
+    setDuplicateError(null);
+  }, [node, urlAnalysis]);
 
-  const canOpenLink = node?.type === 'url';
-
-  const handleSave = async () => {
+  // ===== 保存逻辑: 关键词节点 =====
+  const handleSaveKeyword = async () => {
     if (!node) return;
 
     const nextVol = normalizeNumber(vol);
@@ -83,7 +118,7 @@ export function InspectorPanel({ graphNodes }: Props) {
       await updateNode(node.id, {
         content,
         type: nextType,
-        note,
+        note: keywordNote,
         seo_metrics: {
           ...(node.seo_metrics ?? {}),
           vol: nextVol,
@@ -102,6 +137,175 @@ export function InspectorPanel({ graphNodes }: Props) {
     }
   };
 
+  // ===== 保存逻辑: URL节点 =====
+  const handleSaveUrl = async () => {
+    if (!node) return;
+
+    setSaving(true);
+    setSaveError(null);
+    setDuplicateError(null);
+
+    try {
+      // 1. 检查URL重复
+      const duplicate = await checkUrlDuplicate(urlContent, node.id);
+      if (duplicate) {
+        setDuplicateError(
+          `该URL已存在于节点: "${duplicate.content.slice(0, 50)}..."。请检查后重试。`
+        );
+        setSaving(false);
+        return;
+      }
+
+      // 2. 更新 nodes.content
+      await updateNode(node.id, { content: urlContent, type: 'url' });
+
+      // 3. 更新 url_analysis
+      await upsertUrlAnalysis(node.id, urlContent, {
+        is_analyzed: isAnalyzed,
+        note: analysisNote,
+      });
+
+      // 4. 刷新缓存
+      queryClient.invalidateQueries({ queryKey: ['node', node.id] });
+      queryClient.invalidateQueries({ queryKey: ['url-analysis', node.id] });
+      if (activeRootId) queryClient.invalidateQueries({ queryKey: ['graph', activeRootId] });
+    } catch (err) {
+      console.error(err);
+      setSaveError('保存失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ===== 渲染: 关键词节点字段 =====
+  const renderKeywordFields = () => (
+    <>
+      <div className="space-y-2">
+        <div className="text-xs font-medium text-zinc-500">标题</div>
+        <input
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+        />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-zinc-500">Volume</div>
+          <input
+            inputMode="numeric"
+            value={vol}
+            onChange={(e) => setVol(e.target.value)}
+            className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+          />
+        </div>
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-zinc-500">KD</div>
+          <input
+            inputMode="numeric"
+            value={kd}
+            onChange={(e) => setKd(e.target.value)}
+            className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+          />
+        </div>
+      </div>
+
+      <div className="space-y-2">
+        <div className="text-xs font-medium text-zinc-500">备注</div>
+        <textarea
+          value={keywordNote}
+          onChange={(e) => setKeywordNote(e.target.value)}
+          rows={6}
+          className="w-full resize-none rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <div className="text-xs font-medium text-zinc-500">来源</div>
+        <div className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
+          {parentLabel || '—'}
+        </div>
+      </div>
+
+      <div className="mt-auto flex items-center justify-between gap-3">
+        <div className="text-xs text-red-600">{saveError ?? ''}</div>
+        <button
+          type="button"
+          onClick={handleSaveKeyword}
+          disabled={saving}
+          className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+        >
+          {saving ? '保存中...' : '保存'}
+        </button>
+      </div>
+    </>
+  );
+
+  // ===== 渲染: URL节点字段 =====
+  const renderUrlFields = () => (
+    <>
+      <div className="space-y-2">
+        <div className="text-xs font-medium text-zinc-500">URL</div>
+        <input
+          value={urlContent}
+          onChange={(e) => setUrlContent(e.target.value)}
+          className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <div className="text-xs font-medium text-zinc-500">分析状态</div>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={isAnalyzed}
+            onChange={(e) => setIsAnalyzed(e.target.checked)}
+            className="h-4 w-4 rounded border-zinc-300"
+          />
+          <span className="text-sm text-zinc-700">已完成分析</span>
+        </label>
+      </div>
+
+      <div className="space-y-2">
+        <div className="text-xs font-medium text-zinc-500">分析备注</div>
+        <textarea
+          value={analysisNote}
+          onChange={(e) => setAnalysisNote(e.target.value)}
+          rows={6}
+          placeholder="记录分析结果、关键发现等..."
+          className="w-full resize-none rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+        />
+      </div>
+
+      {duplicateError && (
+        <div className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
+          ⚠️ {duplicateError}
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => window.open(formatUrlForDisplay(urlContent), '_blank', 'noopener,noreferrer')}
+        className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm hover:bg-zinc-50"
+      >
+        🔗 打开链接
+      </button>
+
+      <div className="mt-auto flex items-center justify-between gap-3">
+        <div className="text-xs text-red-600">{saveError ?? ''}</div>
+        <button
+          type="button"
+          onClick={handleSaveUrl}
+          disabled={saving}
+          className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+        >
+          {saving ? '保存中...' : '保存'}
+        </button>
+      </div>
+    </>
+  );
+
+  // ===== 公共加载和错误状态 =====
   if (!selectedNodeId) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
@@ -136,7 +340,6 @@ export function InspectorPanel({ graphNodes }: Props) {
     );
   }
 
-  // 只有在确实发生错误时才显示错误提示
   if (error) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
@@ -163,7 +366,6 @@ export function InspectorPanel({ graphNodes }: Props) {
     );
   }
 
-  // 如果没有错误但也没有数据,说明节点不存在
   if (!node) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
@@ -190,7 +392,6 @@ export function InspectorPanel({ graphNodes }: Props) {
     );
   }
 
-  // 如果正在编辑节点，显示提示并禁用操作
   if (isNodeEditing) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 px-4 text-center">
@@ -217,76 +418,10 @@ export function InspectorPanel({ graphNodes }: Props) {
     );
   }
 
+  // ===== 主渲染逻辑: 根据节点类型分支 =====
   return (
     <div className="flex h-full flex-col gap-4">
-      <div className="space-y-2">
-        <div className="text-xs font-medium text-zinc-500">标题</div>
-        <input
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-2">
-          <div className="text-xs font-medium text-zinc-500">Volume</div>
-          <input
-            inputMode="numeric"
-            value={vol}
-            onChange={(e) => setVol(e.target.value)}
-            className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
-          />
-        </div>
-        <div className="space-y-2">
-          <div className="text-xs font-medium text-zinc-500">KD</div>
-          <input
-            inputMode="numeric"
-            value={kd}
-            onChange={(e) => setKd(e.target.value)}
-            className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
-          />
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <div className="text-xs font-medium text-zinc-500">备注</div>
-        <textarea
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          rows={6}
-          className="w-full resize-none rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
-        />
-      </div>
-
-      <div className="space-y-2">
-        <div className="text-xs font-medium text-zinc-500">来源</div>
-        <div className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
-          {parentLabel || '—'}
-        </div>
-      </div>
-
-      {canOpenLink ? (
-        <button
-          type="button"
-          onClick={() => window.open(node.content, '_blank', 'noopener,noreferrer')}
-          className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm hover:bg-zinc-50"
-        >
-          打开链接
-        </button>
-      ) : null}
-
-      <div className="mt-auto flex items-center justify-between gap-3">
-        <div className="text-xs text-red-600">{saveError ?? ''}</div>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-50"
-        >
-          {saving ? '保存中...' : '保存'}
-        </button>
-      </div>
+      {node.type === 'url' ? renderUrlFields() : renderKeywordFields()}
     </div>
   );
 }

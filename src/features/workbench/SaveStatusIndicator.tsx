@@ -28,14 +28,22 @@ export function SaveStatusIndicator() {
       {saveStatus === 'error' && (
         <>
           <span className="text-red-600">⚠</span>
-          <span className="text-red-600">保存失败</span>
+          <div className="flex flex-col gap-1">
+            <span className="text-red-600 text-sm font-medium">
+              {saveError?.startsWith('URL重复:') ? 'URL已存在,无法保存' : '保存失败'}
+            </span>
+            {saveError && (
+              <span className="text-red-600 text-xs max-w-sm" title={saveError}>
+                {saveError.length > 80 ? saveError.slice(0, 80) + '...' : saveError}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => setSaveStatus('idle')}
-            className="rounded border border-red-300 bg-red-50 px-2 py-0.5 text-xs text-red-700 hover:bg-red-100"
-            title={saveError ?? undefined}
+            className="rounded border border-red-300 bg-red-50 px-2 py-0.5 text-xs text-red-700 hover:bg-red-100 whitespace-nowrap"
           >
-            重试
+            {saveError?.startsWith('URL重复:') ? '关闭' : '重试'}
           </button>
         </>
       )}

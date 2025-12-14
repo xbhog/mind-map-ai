@@ -53,7 +53,6 @@ export default function Workbench() {
   const mindMapRef = useRef<MindMapInstance | null>(null);
   const isTextEditingRef = useRef(false);
   const isUpdatingUidsRef = useRef(false);
-  const saveTimerRef = useRef<number | null>(null);
   const deleteQueueRef = useRef<Set<string>>(new Set());
   const savingRef = useRef(false);
   const saveQueueRef = useRef<boolean>(false);
@@ -118,18 +117,15 @@ export default function Workbench() {
     return buildMindMapTree(graphNodes, activeRootId);
   }, [activeRootId, graphNodes, supabaseAvailable, fallbackRootId]);
 
+  // 注释: 已禁用自动保存功能，改为手动保存(Ctrl+S)
   const scheduleSave = useCallback(() => {
-    // 如果正在编辑节点文本，不触发自动保存
-    if (isTextEditingRef.current) return;
-
-    // 如果用户从未编辑过，不触发自动保存
-    if (!hasUserEditedRef.current) return;
-
-    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
-
-    saveTimerRef.current = window.setTimeout(() => {
-      saveNowRef.current?.();
-    }, 500);
+    // 自动保存已禁用
+    // if (isTextEditingRef.current) return;
+    // if (!hasUserEditedRef.current) return;
+    // if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    // saveTimerRef.current = window.setTimeout(() => {
+    //   saveNowRef.current?.();
+    // }, 500);
   }, []);
 
   const saveNowRef = useRef<(() => Promise<void>) | null>(null);
@@ -187,7 +183,23 @@ export default function Workbench() {
       console.error('保存失败:', err);
       setSaveStatus('error');
       setSaveError(err instanceof Error ? err.message : '请检查 Supabase 连接与表结构');
-      setBootError('保存失败：' + (err instanceof Error ? err.message : '请检查 Supabase 连接与表结构'));
+
+      // 保存失败时,强制刷新思维导图到数据库的正确状态
+      try {
+        // 1. 重新从数据库获取最新数据
+        const freshNodes = await fetchGraphNodes(rootId);
+        const freshTree = buildMindMapTree(freshNodes, rootId);
+
+        // 2. 强制更新思维导图
+        if (mindMap?.setData) {
+          mindMap.setData(freshTree);
+        }
+
+        // 3. 刷新缓存
+        queryClient.invalidateQueries({ queryKey: ['graph', rootId] });
+      } catch (refreshErr) {
+        console.error('刷新思维导图失败:', refreshErr);
+      }
     } finally {
       savingRef.current = false;
 
@@ -200,6 +212,19 @@ export default function Workbench() {
   }, [activeRootId, scheduleSave, setSaveStatus, setLastSaveTime, setSaveError]);
 
   saveNowRef.current = saveNow;
+
+  // Ctrl+S 快捷键保存
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+        e.preventDefault();
+        saveNowRef.current?.();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleInstanceReady = useCallback(
     (instance: MindMapInstance) => {
@@ -331,11 +356,22 @@ export default function Workbench() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-lg font-semibold text-zinc-900">飞轮工作台</h1>
-              <div className="text-xs text-zinc-500">左图右库 · Tab/Enter/Delete/Alt+S</div>
+              <div className="text-xs text-zinc-500">左图右库 · Tab/Enter/Delete/Alt+S · Ctrl+S保存</div>
             </div>
 
             <div className="flex items-center gap-4">
               {supabaseAvailable && <MapListDropdown />}
+              {supabaseAvailable && (
+                <button
+                  type="button"
+                  onClick={() => saveNowRef.current?.()}
+                  className="flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
+                  title="保存 (Ctrl+S)"
+                >
+                  <span>💾</span>
+                  <span>保存</span>
+                </button>
+              )}
               {supabaseAvailable && <SaveStatusIndicator />}
             </div>
           </div>
