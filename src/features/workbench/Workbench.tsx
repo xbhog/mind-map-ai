@@ -400,7 +400,7 @@ export default function Workbench() {
       {!isRightPanelCollapsed ? (
         <aside className="flex w-[420px] flex-col border-l border-zinc-200 bg-white">
           <header className="flex items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3">
-            <Tabs value={rightTab} onValueChange={setRightTab}>
+            <Tabs value={rightTab} onValueChange={(value) => setRightTab(value as 'inspector' | 'pool')}>
               <TabsList>
                 <TabsTrigger value="inspector">属性</TabsTrigger>
                 <TabsTrigger value="pool">词池</TabsTrigger>
