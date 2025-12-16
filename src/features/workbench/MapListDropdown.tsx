@@ -1,59 +1,61 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useWorkbenchStore } from '@/store/workbenchStore';
 import { fetchAllRootNodes, createRootNode, deleteRootNode } from '@/features/nodes/nodesApi';
-import type { NodeRow } from '@/types/nodes';
+import { Button } from '@/components/ui/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from '@/components/ui/command';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 const LAST_ROOT_KEY = 'mindmap:last_root_id';
 
 export function MapListDropdown() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const dropdownRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
-
   const activeRootId = useWorkbenchStore((s) => s.activeRootId);
   const setActiveRootId = useWorkbenchStore((s) => s.setActiveRootId);
 
-  // 查询所有根节点
-  const { data: allMaps = [], isLoading } = useQuery({
+  const [isOpen, setIsOpen] = useState(false);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+
+  const { data: allMaps = [] } = useQuery({
     queryKey: ['all-root-nodes'],
     queryFn: fetchAllRootNodes,
-    staleTime: 30_000, // 30秒缓存
+    staleTime: 30_000,
   });
 
-  // 当前导图名称
   const currentMap = allMaps.find((m) => m.id === activeRootId);
-  const currentTitle = currentMap?.content ?? '未命名导图';
+  const currentTitle = currentMap?.content || '选择导图';
 
-  // 最近打开的导图（前5个，排除当前）
-  const recentMaps = allMaps.filter((m) => m.id !== activeRootId).slice(0, 5);
+  const recentMaps = allMaps.slice(0, 5);
 
-  // 过滤导图列表
-  const filteredMaps = searchQuery
-    ? allMaps.filter((m) =>
-        m.content?.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : allMaps;
-
-  // 点击外部关闭
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const handleSwitchMap = (rootId: string) => {
-    setActiveRootId(rootId);
-    window.localStorage.setItem(LAST_ROOT_KEY, rootId);
+  const handleSwitchMap = (id: string) => {
+    setActiveRootId(id);
+    window.localStorage.setItem(LAST_ROOT_KEY, id);
     setIsOpen(false);
-    queryClient.invalidateQueries({ queryKey: ['graph', rootId] });
+    queryClient.invalidateQueries({ queryKey: ['graph', id] });
   };
 
   const handleCreateNew = async () => {
@@ -63,143 +65,161 @@ export function MapListDropdown() {
       handleSwitchMap(newRoot.id);
     } catch (err) {
       console.error(err);
-      alert('创建导图失败：' + (err instanceof Error ? err.message : '未知错误'));
     }
   };
 
-  const handleDelete = async (rootId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!confirm('确定删除这个导图吗？此操作不可恢复。')) return;
-
+  const handleDelete = async (id: string) => {
     try {
-      await deleteRootNode(rootId);
-      queryClient.invalidateQueries({ queryKey: ['all-root-nodes'] });
-
-      // 如果删除的是当前导图，切换到第一个
-      if (rootId === activeRootId) {
-        const remaining = allMaps.filter((m) => m.id !== rootId);
-        if (remaining.length > 0) {
-          handleSwitchMap(remaining[0].id);
-        } else {
-          handleCreateNew();
+      // 如果删除的是当前导图且有其他导图，切换到第一个不同的导图
+      if (id === activeRootId && allMaps.length > 1) {
+        const nextMap = allMaps.find((m) => m.id !== id);
+        if (nextMap) {
+          setActiveRootId(nextMap.id);
+          window.localStorage.setItem(LAST_ROOT_KEY, nextMap.id);
         }
       }
+
+      await deleteRootNode(id);
+      queryClient.invalidateQueries({ queryKey: ['all-root-nodes'] });
+      setDeleteConfirmId(null);
     } catch (err) {
       console.error(err);
-      alert('删除失败：' + (err instanceof Error ? err.message : '未知错误'));
     }
   };
 
   return (
-    <div ref={dropdownRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
-      >
-        <span className="max-w-[200px] truncate">{currentTitle}</span>
-        <span className="text-zinc-400">▼</span>
-      </button>
-
-      {isOpen && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-[320px] rounded-lg border border-zinc-200 bg-white shadow-lg">
-          {/* 最近打开 */}
-          {recentMaps.length > 0 && (
-            <div className="border-b border-zinc-100 p-2">
-              <div className="px-2 py-1 text-xs font-medium text-zinc-500">📌 最近打开</div>
-              {recentMaps.map((map) => (
-                <button
-                  key={map.id}
-                  type="button"
-                  onClick={() => handleSwitchMap(map.id)}
-                  className="flex w-full items-center justify-between rounded px-2 py-2 text-left text-sm hover:bg-zinc-50"
-                >
-                  <span className="flex-1 truncate text-zinc-800">{map.content}</span>
-                  <span className="text-xs text-zinc-400">
-                    {formatTimeAgo(map.updated_at)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* 所有导图 */}
-          <div className="max-h-[300px] overflow-y-auto p-2">
-            <div className="flex items-center justify-between px-2 py-1">
-              <div className="text-xs font-medium text-zinc-500">
-                📋 所有导图 ({allMaps.length})
-              </div>
-              <input
-                type="text"
-                placeholder="搜索..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="rounded border border-zinc-200 px-2 py-0.5 text-xs"
+    <>
+      <Popover open={isOpen} onOpenChange={setIsOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={isOpen}
+            className="w-[240px] justify-between"
+          >
+            <span className="truncate">{currentTitle}</span>
+            <svg
+              className="ml-2 h-4 w-4 shrink-0 opacity-50"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M8 9l4-4 4 4m0 6l-4 4-4-4"
               />
-            </div>
+            </svg>
+          </Button>
+        </PopoverTrigger>
 
-            {isLoading ? (
-              <div className="py-4 text-center text-xs text-zinc-400">加载中...</div>
-            ) : filteredMaps.length === 0 ? (
-              <div className="py-4 text-center text-xs text-zinc-400">
-                {searchQuery ? '没有匹配的导图' : '暂无导图'}
-              </div>
-            ) : (
-              filteredMaps.map((map) => (
-                <div
-                  key={map.id}
-                  className="group flex items-center justify-between rounded px-2 py-2 hover:bg-zinc-50"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleSwitchMap(map.id)}
-                    className="flex-1 truncate text-left text-sm"
+        <PopoverContent className="w-[320px] p-0" align="end">
+          <Command>
+            <CommandInput placeholder="搜索导图..." />
+            <CommandList>
+              <CommandEmpty>未找到导图</CommandEmpty>
+
+              {recentMaps.length > 0 && (
+                <CommandGroup heading="📌 最近打开">
+                  {recentMaps.map((map) => (
+                    <CommandItem
+                      key={map.id}
+                      value={map.content}
+                      onSelect={() => handleSwitchMap(map.id)}
+                      className="flex items-center justify-between"
+                    >
+                      <span className="flex items-center gap-2">
+                        {map.id === activeRootId && (
+                          <span className="text-green-600">✓</span>
+                        )}
+                        {map.content}
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteConfirmId(map.id);
+                        }}
+                      >
+                        🗑️
+                      </Button>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              )}
+
+              <CommandSeparator />
+
+              <CommandGroup heading={`📋 所有导图 (${allMaps.length})`}>
+                {allMaps.slice(5).map((map) => (
+                  <CommandItem
+                    key={map.id}
+                    value={map.content}
+                    onSelect={() => handleSwitchMap(map.id)}
+                    className="flex items-center justify-between"
                   >
-                    {map.id === activeRootId && <span className="mr-1 text-green-600">✓</span>}
-                    <span className={map.id === activeRootId ? 'font-medium text-zinc-900' : 'text-zinc-700'}>
+                    <span className="flex items-center gap-2">
+                      {map.id === activeRootId && (
+                        <span className="text-green-600">✓</span>
+                      )}
                       {map.content}
                     </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => handleDelete(map.id, e)}
-                    className="ml-2 opacity-0 transition-opacity group-hover:opacity-100"
-                    title="删除"
-                  >
-                    🗑️
-                  </button>
-                </div>
-              ))
-            )}
-          </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteConfirmId(map.id);
+                      }}
+                    >
+                      🗑️
+                    </Button>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
 
-          {/* 创建新导图 */}
-          <div className="border-t border-zinc-100 p-2">
-            <button
-              type="button"
-              onClick={handleCreateNew}
-              className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm font-medium text-blue-600 hover:bg-blue-50"
+              <CommandSeparator />
+
+              <CommandGroup>
+                <CommandItem onSelect={handleCreateNew}>
+                  <span className="mr-2">➕</span>
+                  创建新导图
+                </CommandItem>
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+
+      <AlertDialog
+        open={!!deleteConfirmId}
+        onOpenChange={(open) => !open && setDeleteConfirmId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除导图？</AlertDialogTitle>
+            <AlertDialogDescription>
+              此操作不可恢复。导图中的所有节点和数据将被永久删除。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (deleteConfirmId) {
+                  handleDelete(deleteConfirmId);
+                }
+              }}
             >
-              <span>➕</span>
-              <span>创建新导图</span>
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+              确认删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
-}
-
-function formatTimeAgo(dateStr: string | null | undefined): string {
-  if (!dateStr) return '—';
-  const date = new Date(dateStr);
-  const now = Date.now();
-  const diff = now - date.getTime();
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-
-  if (days === 0) return '今天';
-  if (days === 1) return '昨天';
-  if (days < 7) return `${days}天前`;
-  if (days < 30) return `${Math.floor(days / 7)}周前`;
-  return `${Math.floor(days / 30)}个月前`;
 }

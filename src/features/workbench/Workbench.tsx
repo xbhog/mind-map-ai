@@ -21,12 +21,10 @@ import { KeywordPoolPanel } from '@/features/pool/KeywordPoolPanel';
 import { SaveStatusIndicator } from '@/features/workbench/SaveStatusIndicator';
 import { MapListDropdown } from '@/features/workbench/MapListDropdown';
 import type { NodeRow } from '@/types/nodes';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const LAST_ROOT_KEY = 'mindmap:last_root_id';
-
-function classNames(...values: Array<string | false | null | undefined>) {
-  return values.filter(Boolean).join(' ');
-}
 
 export default function Workbench() {
   const queryClient = useQueryClient();
@@ -351,7 +349,7 @@ export default function Workbench() {
 
   return (
     <div className="flex min-h-screen bg-zinc-50 font-sans">
-      <div className={classNames('flex flex-1 flex-col', isRightPanelCollapsed ? 'mr-2' : '')}>
+      <div className={`flex flex-1 flex-col ${isRightPanelCollapsed ? 'mr-2' : ''}`}>
         <header className="border-b border-zinc-200 bg-white px-6 py-4">
           <div className="flex items-center justify-between">
             <div>
@@ -362,15 +360,16 @@ export default function Workbench() {
             <div className="flex items-center gap-4">
               {supabaseAvailable && <MapListDropdown />}
               {supabaseAvailable && (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => saveNowRef.current?.()}
-                  className="flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-50"
+                  className="flex items-center gap-2"
                   title="保存 (Ctrl+S)"
                 >
                   <span>💾</span>
                   <span>保存</span>
-                </button>
+                </Button>
               )}
               {supabaseAvailable && <SaveStatusIndicator />}
             </div>
@@ -401,37 +400,21 @@ export default function Workbench() {
       {!isRightPanelCollapsed ? (
         <aside className="flex w-[420px] flex-col border-l border-zinc-200 bg-white">
           <header className="flex items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setRightTab('inspector')}
-                className={classNames(
-                  'rounded-md px-3 py-1 text-sm',
-                  rightTab === 'inspector' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-700'
-                )}
-              >
-                属性
-              </button>
-              <button
-                type="button"
-                onClick={() => setRightTab('pool')}
-                className={classNames(
-                  'rounded-md px-3 py-1 text-sm',
-                  rightTab === 'pool' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-700'
-                )}
-              >
-                词池
-              </button>
-            </div>
+            <Tabs value={rightTab} onValueChange={setRightTab}>
+              <TabsList>
+                <TabsTrigger value="inspector">属性</TabsTrigger>
+                <TabsTrigger value="pool">词池</TabsTrigger>
+              </TabsList>
+            </Tabs>
 
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={toggleRightPanel}
-              className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-sm text-zinc-700 hover:bg-zinc-50"
               aria-label="收缩面板"
             >
               ⇥
-            </button>
+            </Button>
           </header>
 
           <div className="flex-1 overflow-hidden p-4">
@@ -447,14 +430,14 @@ export default function Workbench() {
           </div>
         </aside>
       ) : (
-        <button
-          type="button"
+        <Button
+          variant="outline"
           onClick={toggleRightPanel}
-          className="self-center mt-4 mb-4 rounded-l-md border border-zinc-200 bg-white p-2 shadow-sm hover:bg-zinc-50"
+          className="self-center mt-4 mb-4 rounded-l-md p-2 shadow-sm"
           aria-label="展开面板"
         >
           ⇤
-        </button>
+        </Button>
       )}
     </div>
   );

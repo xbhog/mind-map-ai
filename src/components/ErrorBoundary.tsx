@@ -1,6 +1,14 @@
 'use client';
 
 import { Component, ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 
 interface Props {
   children: ReactNode;
@@ -28,12 +36,12 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-gray-50">
-          <div className="max-w-md w-full mx-4 text-center">
-            <div className="bg-white rounded-lg shadow-lg p-8">
-              <div className="mb-4">
+        <div className="flex min-h-screen items-center justify-center bg-zinc-50">
+          <Card className="max-w-md w-full mx-4">
+            <CardHeader className="text-center">
+              <div className="mx-auto mb-4 rounded-full bg-red-100 p-3 w-fit">
                 <svg
-                  className="mx-auto h-12 w-12 text-red-500"
+                  className="h-8 w-8 text-red-600"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -46,20 +54,17 @@ export class ErrorBoundary extends Component<Props, State> {
                   />
                 </svg>
               </div>
-              <h2 className="text-xl font-bold text-gray-900 mb-2">
-                应用出错了
-              </h2>
-              <p className="text-gray-600 mb-6 text-sm">
+              <CardTitle>应用出错了</CardTitle>
+              <CardDescription>
                 {this.state.error?.message || '发生了未知错误'}
-              </p>
-              <button
-                onClick={() => window.location.reload()}
-                className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md transition-colors"
-              >
+              </CardDescription>
+            </CardHeader>
+            <CardFooter>
+              <Button onClick={() => window.location.reload()} className="w-full">
                 重新加载页面
-              </button>
-            </div>
-          </div>
+              </Button>
+            </CardFooter>
+          </Card>
         </div>
       );
     }

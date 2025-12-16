@@ -13,6 +13,16 @@ import {
 import { useWorkbenchStore } from '@/store/workbenchStore';
 import { formatUrlForDisplay } from '@/lib/urlUtils';
 import type { NodeRow } from '@/types/nodes';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 
 type Props = {
   graphNodes: NodeRow[];
@@ -182,43 +192,105 @@ export function InspectorPanel({ graphNodes }: Props) {
     <>
       <div className="space-y-2">
         <div className="text-xs font-medium text-zinc-500">标题</div>
-        <input
+        <Input
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+          className="text-sm"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-2">
           <div className="text-xs font-medium text-zinc-500">Volume</div>
-          <input
+          <Input
             inputMode="numeric"
             value={vol}
             onChange={(e) => setVol(e.target.value)}
-            className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+            className="text-sm"
           />
         </div>
         <div className="space-y-2">
           <div className="text-xs font-medium text-zinc-500">KD</div>
-          <input
+          <Input
             inputMode="numeric"
             value={kd}
             onChange={(e) => setKd(e.target.value)}
-            className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+            className="text-sm"
           />
         </div>
       </div>
 
       <div className="space-y-2">
         <div className="text-xs font-medium text-zinc-500">备注</div>
-        <textarea
+        <Textarea
           value={keywordNote}
           onChange={(e) => setKeywordNote(e.target.value)}
           rows={6}
-          className="w-full resize-none rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+          className="resize-none text-sm"
         />
       </div>
+
+      <Collapsible defaultOpen={true}>
+        <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-t-md border border-amber-200 bg-amber-50 px-3 py-2 text-left text-sm font-medium text-amber-900 hover:bg-amber-100 transition-colors [&[data-state=open]]:rounded-b-none">
+          <svg className="h-4 w-4 transition-transform [[data-state=open]>&]:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+          📋 判词规则
+        </CollapsibleTrigger>
+        <CollapsibleContent className="rounded-b-md border-x border-b border-amber-200 bg-amber-50 px-3 pb-3 pt-1">
+          <div className="space-y-3 text-xs text-zinc-700">
+            {/* 第一步 */}
+            <div>
+              <div className="font-semibold text-zinc-900 mb-1">第一步：看 SERP 形态</div>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>在谷歌直接搜这个词，看前 10 个结果里，首页有多少、内页有多少</li>
+                <li>对首页站点看整站月流量，对内页看该页面流量</li>
+                <li>流量很大且排在前几名，说明对手不好打</li>
+              </ul>
+            </div>
+
+            {/* 第二步 */}
+            <div>
+              <div className="font-semibold text-zinc-900 mb-1">第二步：看关键词和对手数据</div>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>用 Ahrefs 查这个词的 KD、估算需要多少外链域名</li>
+                <li>查看前三名页面的流量和各自外链域名数量</li>
+                <li>结合谷歌趋势、Google Ads 看搜索量</li>
+                <li>搜索量小但 KD 又高、对手外链多且强，可以放弃</li>
+              </ul>
+            </div>
+
+            {/* 第三步 */}
+            <div>
+              <div className="font-semibold text-zinc-900 mb-1">第三步：算投入产出与场景决策</div>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>选典型对手站，用 Ahrefs 看外链域名数</li>
+                <li>用"页面预计流量 ÷ 外链域名数量"做粗略 ROI 估算</li>
+                <li>
+                  <strong>决策：</strong>
+                  <ul className="list-disc pl-4 mt-1 space-y-0.5">
+                    <li><span className="font-medium">做内页</span>：不值得单独做站，但可作为现有网站功能页</li>
+                    <li><span className="font-medium">练手项目</span>：新词、趋势上升、KD 中等</li>
+                    <li><span className="font-medium">大词策略</span>：搜索量大、需求确定，需大量外链和长期运营</li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+
+            {/* 快速排除清单 */}
+            <div className="border-t border-zinc-200 pt-3">
+              <div className="font-semibold text-zinc-900 mb-1">⚡ 快速排除清单</div>
+              <div className="text-xs text-zinc-600 mb-1">符合以下任一条件可直接 pass：</div>
+              <ul className="list-disc pl-4 space-y-1">
+                <li>前5全是 Wikipedia/政府网站/Amazon 等巨头</li>
+                <li>前1页有超过3个 Reddit/Quora（需求太零散）</li>
+                <li>Google Trends 显示过去12个月搜索量持续下跌</li>
+                <li>词里包含"free"但产品不做 freemium 模式</li>
+              </ul>
+            </div>
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
 
       <div className="space-y-2">
         <div className="text-xs font-medium text-zinc-500">来源</div>
@@ -229,14 +301,14 @@ export function InspectorPanel({ graphNodes }: Props) {
 
       <div className="mt-auto flex items-center justify-between gap-3">
         <div className="text-xs text-red-600">{saveError ?? ''}</div>
-        <button
-          type="button"
+        <Button
           onClick={handleSaveKeyword}
           disabled={saving}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+          size="sm"
+          className="bg-zinc-900 hover:bg-zinc-800"
         >
           {saving ? '保存中...' : '保存'}
-        </button>
+        </Button>
       </div>
     </>
   );
@@ -246,34 +318,35 @@ export function InspectorPanel({ graphNodes }: Props) {
     <>
       <div className="space-y-2">
         <div className="text-xs font-medium text-zinc-500">URL</div>
-        <input
+        <Input
           value={urlContent}
           onChange={(e) => setUrlContent(e.target.value)}
-          className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+          className="text-sm"
         />
       </div>
 
       <div className="space-y-2">
         <div className="text-xs font-medium text-zinc-500">分析状态</div>
-        <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="is-analyzed"
             checked={isAnalyzed}
-            onChange={(e) => setIsAnalyzed(e.target.checked)}
-            className="h-4 w-4 rounded border-zinc-300"
+            onCheckedChange={(checked) => setIsAnalyzed(checked === true)}
           />
-          <span className="text-sm text-zinc-700">已完成分析</span>
-        </label>
+          <Label htmlFor="is-analyzed" className="text-sm text-zinc-700 cursor-pointer">
+            已完成分析
+          </Label>
+        </div>
       </div>
 
       <div className="space-y-2">
         <div className="text-xs font-medium text-zinc-500">分析备注</div>
-        <textarea
+        <Textarea
           value={analysisNote}
           onChange={(e) => setAnalysisNote(e.target.value)}
           rows={6}
           placeholder="记录分析结果、关键发现等..."
-          className="w-full resize-none rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-zinc-400"
+          className="resize-none text-sm"
         />
       </div>
 
@@ -283,24 +356,25 @@ export function InspectorPanel({ graphNodes }: Props) {
         </div>
       )}
 
-      <button
-        type="button"
+      <Button
         onClick={() => window.open(formatUrlForDisplay(urlContent), '_blank', 'noopener,noreferrer')}
-        className="w-full rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm hover:bg-zinc-50"
+        variant="outline"
+        size="sm"
+        className="w-full"
       >
         🔗 打开链接
-      </button>
+      </Button>
 
       <div className="mt-auto flex items-center justify-between gap-3">
         <div className="text-xs text-red-600">{saveError ?? ''}</div>
-        <button
-          type="button"
+        <Button
           onClick={handleSaveUrl}
           disabled={saving}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white disabled:opacity-50"
+          size="sm"
+          className="bg-zinc-900 hover:bg-zinc-800"
         >
           {saving ? '保存中...' : '保存'}
-        </button>
+        </Button>
       </div>
     </>
   );

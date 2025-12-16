@@ -4,6 +4,15 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchPoolNodes, setPoolStatus } from '@/features/nodes/nodesApi';
 import type { NodeRow, PoolStatus } from '@/types/nodes';
+import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Card, CardContent } from '@/components/ui/card';
 
 const STATUS_OPTIONS: Array<{ value: PoolStatus; label: string }> = [
   { value: 'seed', label: '🆕 待挖掘' },
@@ -51,7 +60,7 @@ export function KeywordPoolPanel({ onPivot }: Props) {
           const statusLabel = STATUS_OPTIONS.find((opt) => opt.value === status)?.label ?? '🆕 待挖掘';
 
           return (
-            <div
+            <Card
               key={row.id}
               onDoubleClick={async () => {
                 setPivotingId(row.id);
@@ -61,61 +70,64 @@ export function KeywordPoolPanel({ onPivot }: Props) {
                   setPivotingId(null);
                 }
               }}
-              className="group cursor-pointer rounded-lg border border-zinc-200 bg-white p-3 transition-all hover:border-zinc-300 hover:shadow-sm"
+              className="group cursor-pointer transition-all hover:border-zinc-300 hover:shadow-sm"
             >
-              {/* 关键词 + 流量 */}
-              <div className="mb-2 flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="break-words text-sm font-medium text-zinc-900 leading-snug">
-                    {row.content}
+              <CardContent className="p-3">
+                {/* 关键词 + 流量 */}
+                <div className="mb-2 flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="break-words text-sm font-medium text-zinc-900 leading-snug">
+                      {row.content}
+                    </div>
                   </div>
+                  {vol !== null && (
+                    <div className="shrink-0 rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
+                      {vol.toLocaleString()}
+                    </div>
+                  )}
                 </div>
-                {vol !== null && (
-                  <div className="shrink-0 rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
-                    {vol.toLocaleString()}
-                  </div>
-                )}
-              </div>
 
-              {/* 状态选择器 + 启动按钮 */}
-              <div className="flex items-center gap-2">
-                <div className="flex-1">
-                  <select
-                    value={status}
-                    onChange={async (e) => {
+                {/* 状态选择器 + 启动按钮 */}
+                <div className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <Select
+                      value={status}
+                      onValueChange={async (next) => {
+                        await setPoolStatus(row.id, next as PoolStatus);
+                        queryClient.invalidateQueries({ queryKey: ['pool'] });
+                      }}
+                    >
+                      <SelectTrigger className="h-8 text-xs" onClick={(e) => e.stopPropagation()}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUS_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={async (e) => {
                       e.stopPropagation();
-                      const next = e.target.value as PoolStatus;
-                      await setPoolStatus(row.id, next);
-                      queryClient.invalidateQueries({ queryKey: ['pool'] });
+                      setPivotingId(row.id);
+                      try {
+                        await onPivot(row);
+                      } finally {
+                        setPivotingId(null);
+                      }
                     }}
-                    onClick={(e) => e.stopPropagation()}
-                    className="w-full rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs outline-none transition-colors focus:border-blue-400 focus:ring-1 focus:ring-blue-400"
+                    disabled={isPivoting}
+                    className="shrink-0 h-8 px-3 text-xs"
                   >
-                    {STATUS_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
+                    {isPivoting ? '启动中' : '🚀 启动'}
+                  </Button>
                 </div>
-                <button
-                  type="button"
-                  onClick={async (e) => {
-                    e.stopPropagation();
-                    setPivotingId(row.id);
-                    try {
-                      await onPivot(row);
-                    } finally {
-                      setPivotingId(null);
-                    }
-                  }}
-                  disabled={isPivoting}
-                  className="shrink-0 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isPivoting ? '启动中' : '🚀 启动'}
-                </button>
-              </div>
-            </div>
+              </CardContent>
+            </Card>
           );
         })}
       </div>

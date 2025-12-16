@@ -1,6 +1,7 @@
 'use client';
 
 import { useWorkbenchStore } from '@/store/workbenchStore';
+import { Button } from '@/components/ui/button';
 
 export function SaveStatusIndicator() {
   const saveStatus = useWorkbenchStore((s) => s.saveStatus);
@@ -38,13 +39,14 @@ export function SaveStatusIndicator() {
               </span>
             )}
           </div>
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             onClick={() => setSaveStatus('idle')}
-            className="rounded border border-red-300 bg-red-50 px-2 py-0.5 text-xs text-red-700 hover:bg-red-100 whitespace-nowrap"
+            className="border-red-300 bg-red-50 text-red-700 hover:bg-red-100 h-6 px-2 text-xs whitespace-nowrap"
           >
             {saveError?.startsWith('URL重复:') ? '关闭' : '重试'}
-          </button>
+          </Button>
         </>
       )}
     </div>
