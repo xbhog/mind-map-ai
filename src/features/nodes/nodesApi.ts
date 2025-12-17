@@ -270,12 +270,36 @@ export async function fetchAllRootNodes(): Promise<NodeRow[]> {
 export async function deleteRootNode(rootId: string): Promise<void> {
   const supabase = getSupabaseBrowserClient();
 
-  const { error } = await supabase
+  // 1. 获取所有需要删除的节点 ID
+  // 包含：属于该 root_id 的子节点，以及 rootId 本身（防止 rootId 自己的 root_id 为 null 的情况）
+  const { data: nodes, error: fetchError } = await supabase
+    .from('nodes')
+    .select('id')
+    .or(`root_id.eq.${rootId},id.eq.${rootId}`);
+
+  if (fetchError) throw fetchError;
+
+  const ids = nodes?.map(n => n.id) || [];
+  if (ids.length === 0) return;
+
+  // 2. 先删除 url_analysis 中的关联数据 (手动级联删除)
+  const { error: urlError } = await supabase
+    .from('url_analysis')
+    .delete()
+    .in('node_id', ids);
+
+  if (urlError) {
+    console.warn('Failed to clean up url_analysis:', urlError);
+    // 不阻断，继续尝试删除节点
+  }
+
+  // 3. 删除节点
+  const { error: deleteError } = await supabase
     .from('nodes')
     .delete()
-    .eq('root_id', rootId);
+    .in('id', ids);
 
-  if (error) throw error;
+  if (deleteError) throw deleteError;
 }
 
 export async function updateRootNodeTitle(rootId: string, newTitle: string): Promise<NodeRow> {
