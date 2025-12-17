@@ -57,3 +57,48 @@ export function formatUrlForDisplay(url: string): string {
 
   return trimmed;
 }
+
+/**
+ * 检测 URL 类型 - 判断是首页还是内页
+ * 
+ * 规则:
+ * - 如果 URL 路径为空或仅为 `/`，则视为首页
+ * - 否则为内页
+ * - 如果 URL 无效，返回 null
+ * 
+ * @param url - URL 字符串
+ * @returns 'homepage' | 'innerpage' | null
+ * 
+ * @example
+ * detectUrlType('https://example.com') // => 'homepage'
+ * detectUrlType('example.com/') // => 'homepage'
+ * detectUrlType('https://example.com/blog') // => 'innerpage'
+ * detectUrlType('invalid-url') // => null
+ */
+export function detectUrlType(url: string): 'homepage' | 'innerpage' | null {
+  if (!url || !url.trim()) {
+    return null;
+  }
+
+  try {
+    // 确保 URL 有协议
+    const urlWithProtocol = formatUrlForDisplay(url.trim());
+
+    // 解析 URL
+    const parsedUrl = new URL(urlWithProtocol);
+
+    // 检查 pathname
+    const pathname = parsedUrl.pathname;
+
+    // 如果 pathname 为空或仅为 '/'，则为首页
+    if (!pathname || pathname === '/') {
+      return 'homepage';
+    }
+
+    // 否则为内页
+    return 'innerpage';
+  } catch (error) {
+    // URL 无效
+    return null;
+  }
+}

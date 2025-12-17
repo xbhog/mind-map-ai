@@ -11,7 +11,7 @@ import {
   upsertUrlAnalysis,
 } from '@/features/nodes/nodesApi';
 import { useWorkbenchStore } from '@/store/workbenchStore';
-import { formatUrlForDisplay } from '@/lib/urlUtils';
+import { formatUrlForDisplay, detectUrlType } from '@/lib/urlUtils';
 import type { NodeRow } from '@/types/nodes';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -314,70 +314,89 @@ export function InspectorPanel({ graphNodes }: Props) {
   );
 
   // ===== 渲染: URL节点字段 =====
-  const renderUrlFields = () => (
-    <>
-      <div className="space-y-2">
-        <div className="text-xs font-medium text-zinc-500">URL</div>
-        <Input
-          value={urlContent}
-          onChange={(e) => setUrlContent(e.target.value)}
-          className="text-sm"
-        />
-      </div>
+  const renderUrlFields = () => {
+    // 检测 URL 类型
+    const urlType = detectUrlType(urlContent);
 
-      <div className="space-y-2">
-        <div className="text-xs font-medium text-zinc-500">分析状态</div>
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id="is-analyzed"
-            checked={isAnalyzed}
-            onCheckedChange={(checked) => setIsAnalyzed(checked === true)}
+    return (
+      <>
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-zinc-500">URL</div>
+          <Input
+            value={urlContent}
+            onChange={(e) => setUrlContent(e.target.value)}
+            className="text-sm"
           />
-          <Label htmlFor="is-analyzed" className="text-sm text-zinc-700 cursor-pointer">
-            已完成分析
-          </Label>
+          {/* URL 类型指示器 */}
+          {urlType && (
+            <div className="flex items-center gap-2 mt-1.5">
+              <span className="text-xs text-zinc-500">类型：</span>
+              <span
+                className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${urlType === 'homepage'
+                    ? 'bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20'
+                    : 'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-600/20'
+                  }`}
+              >
+                {urlType === 'homepage' ? '首页' : '内页'}
+              </span>
+            </div>
+          )}
         </div>
-      </div>
 
-      <div className="space-y-2">
-        <div className="text-xs font-medium text-zinc-500">分析备注</div>
-        <Textarea
-          value={analysisNote}
-          onChange={(e) => setAnalysisNote(e.target.value)}
-          rows={6}
-          placeholder="记录分析结果、关键发现等..."
-          className="resize-none text-sm"
-        />
-      </div>
-
-      {duplicateError && (
-        <div className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
-          ⚠️ {duplicateError}
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-zinc-500">分析状态</div>
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="is-analyzed"
+              checked={isAnalyzed}
+              onCheckedChange={(checked) => setIsAnalyzed(checked === true)}
+            />
+            <Label htmlFor="is-analyzed" className="text-sm text-zinc-700 cursor-pointer">
+              已完成分析
+            </Label>
+          </div>
         </div>
-      )}
 
-      <Button
-        onClick={() => window.open(formatUrlForDisplay(urlContent), '_blank', 'noopener,noreferrer')}
-        variant="outline"
-        size="sm"
-        className="w-full"
-      >
-        🔗 打开链接
-      </Button>
+        <div className="space-y-2">
+          <div className="text-xs font-medium text-zinc-500">分析备注</div>
+          <Textarea
+            value={analysisNote}
+            onChange={(e) => setAnalysisNote(e.target.value)}
+            rows={6}
+            placeholder="记录分析结果、关键发现等..."
+            className="resize-none text-sm"
+          />
+        </div>
 
-      <div className="mt-auto flex items-center justify-between gap-3">
-        <div className="text-xs text-red-600">{saveError ?? ''}</div>
+        {duplicateError && (
+          <div className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
+            ⚠️ {duplicateError}
+          </div>
+        )}
+
         <Button
-          onClick={handleSaveUrl}
-          disabled={saving}
+          onClick={() => window.open(formatUrlForDisplay(urlContent), '_blank', 'noopener,noreferrer')}
+          variant="outline"
           size="sm"
-          className="bg-zinc-900 hover:bg-zinc-800"
+          className="w-full"
         >
-          {saving ? '保存中...' : '保存'}
+          🔗 打开链接
         </Button>
-      </div>
-    </>
-  );
+
+        <div className="mt-auto flex items-center justify-between gap-3">
+          <div className="text-xs text-red-600">{saveError ?? ''}</div>
+          <Button
+            onClick={handleSaveUrl}
+            disabled={saving}
+            size="sm"
+            className="bg-zinc-900 hover:bg-zinc-800"
+          >
+            {saving ? '保存中...' : '保存'}
+          </Button>
+        </div>
+      </>
+    );
+  };
 
   // ===== 公共加载和错误状态 =====
   if (!selectedNodeId) {

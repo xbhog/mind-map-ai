@@ -1,10 +1,23 @@
 ﻿import type { MindMapData } from '@/types/mindmap';
 import type { NodeRow } from '@/types/nodes';
+import { detectUrlType } from './urlUtils';
 
-function buildTags(row: NodeRow): Array<string | { text: string }> {
-  const tags: Array<string | { text: string }> = [];
+function buildTags(row: NodeRow): Array<string | { text: string; style?: { fill: string; color: string } }> {
+  const tags: Array<string | { text: string; style?: { fill: string; color: string } }> = [];
 
-  if (row.type === 'url') tags.push('🌐');
+  if (row.type === 'url') {
+    const urlType = detectUrlType(row.content ?? '');
+    if (urlType === 'homepage') {
+      // 使用更深的绿色背景和白色文字，增加对比度
+      tags.push({ text: '首页', style: { fill: '#16a34a', color: '#ffffff' } });
+    } else if (urlType === 'innerpage') {
+      // 使用深灰色背景和白色文字
+      tags.push({ text: '内页', style: { fill: '#71717a', color: '#ffffff' } });
+    } else {
+      tags.push('🌐');
+    }
+  }
+
   if (row.is_in_pool) tags.push('⭐');
 
   const kd = typeof row.seo_metrics?.kd === 'number' ? row.seo_metrics.kd : undefined;
