@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="wheelGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f59e0b;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#d97706;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- 外圈飞轮 -->
+  <circle cx="32" cy="32" r="28" fill="none" stroke="url(#wheelGradient)" stroke-width="4" opacity="0.3"/>
+
+  <!-- 中间圆盘 -->
+  <circle cx="32" cy="32" r="20" fill="url(#wheelGradient)"/>
+
+  <!-- 飞轮箭头（顺时针旋转动感） -->
+  <g transform="translate(32, 32)">
+    <!-- 右上箭头 -->
+    <path d="M 12 -12 L 16 -8 L 12 -4" fill="none" stroke="#fef3c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- 左下箭头 -->
+    <path d="M -12 12 L -16 8 L -12 4" fill="none" stroke="#fef3c7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 中心节点（思维导图概念） -->
+  <circle cx="32" cy="32" r="6" fill="#fef3c7"/>
+
+  <!-- 小节点装饰 -->
+  <circle cx="32" cy="10" r="2.5" fill="#fbbf24"/>
+  <circle cx="54" cy="32" r="2.5" fill="#fbbf24"/>
+  <circle cx="32" cy="54" r="2.5" fill="#fbbf24"/>
+  <circle cx="10" cy="32" r="2.5" fill="#fbbf24"/>
+</svg>
