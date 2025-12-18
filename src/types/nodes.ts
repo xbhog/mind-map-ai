@@ -65,4 +65,4 @@ export type NodePatch = Partial<
 >;
 
 export type NodeUpsert = Pick<NodeRow, 'id' | 'content' | 'type' | 'parent_id' | 'root_id' | 'rank_index'> &
-  Partial<Pick<NodeRow, 'source_origin_id'>>;
+  Partial<Pick<NodeRow, 'source_origin_id' | 'seo_metrics' | 'note' | 'is_in_pool' | 'pool_status'>>;

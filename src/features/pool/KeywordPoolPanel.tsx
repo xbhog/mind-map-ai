@@ -80,11 +80,18 @@ export function KeywordPoolPanel({ onPivot }: Props) {
                       {row.content}
                     </div>
                   </div>
-                  {vol !== null && (
-                    <div className="shrink-0 rounded bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">
-                      {vol.toLocaleString()}
-                    </div>
-                  )}
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    {vol !== null && (
+                      <div className="rounded bg-blue-600 px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-tighter">
+                        V: {vol.toLocaleString()}
+                      </div>
+                    )}
+                    {typeof row.seo_metrics?.kd === 'number' && (
+                      <div className="rounded bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-tighter">
+                        K: {row.seo_metrics.kd}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {/* 状态选择器 + 启动按钮 */}

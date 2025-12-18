@@ -8,10 +8,8 @@ function buildTags(row: NodeRow): Array<string | { text: string; style?: { fill:
   if (row.type === 'url') {
     const urlType = detectUrlType(row.content ?? '');
     if (urlType === 'homepage') {
-      // 使用更深的绿色背景和白色文字，增加对比度
       tags.push({ text: '首页', style: { fill: '#16a34a', color: '#ffffff' } });
     } else if (urlType === 'innerpage') {
-      // 使用深灰色背景和白色文字
       tags.push({ text: '内页', style: { fill: '#71717a', color: '#ffffff' } });
     } else {
       tags.push('🌐');
@@ -20,8 +18,17 @@ function buildTags(row: NodeRow): Array<string | { text: string; style?: { fill:
 
   if (row.is_in_pool) tags.push('⭐');
 
+  // 显示 Volume
+  const vol = typeof row.seo_metrics?.vol === 'number' ? row.seo_metrics.vol : undefined;
+  if (typeof vol === 'number') {
+    tags.push({ text: `V: ${vol.toLocaleString()}`, style: { fill: '#3b82f6', color: '#ffffff' } });
+  }
+
+  // 显示 KD
   const kd = typeof row.seo_metrics?.kd === 'number' ? row.seo_metrics.kd : undefined;
-  if (typeof kd === 'number') tags.push({ text: `KD ${kd}` });
+  if (typeof kd === 'number') {
+    tags.push({ text: `K: ${kd}`, style: { fill: '#f59e0b', color: '#ffffff' } });
+  }
 
   return tags;
 }
@@ -58,6 +65,11 @@ export function buildMindMapTree(nodes: NodeRow[], rootId: string): MindMapData 
         tag: buildTags(row),
         nodeType: row.type,
         isInPool: Boolean(row.is_in_pool),
+        // 关键：保留这些属性，防止同步时丢失
+        seo_metrics: row.seo_metrics,
+        note: row.note,
+        is_in_pool: row.is_in_pool,
+        pool_status: row.pool_status,
       },
       children: children.map(build),
     };

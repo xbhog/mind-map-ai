@@ -333,7 +333,7 @@ export default function Workbench() {
       if (!supabaseAvailable) return;
       await saveNow();
 
-      const newRoot = await createRootNode(node.content, node.id);
+      const newRoot = await createRootNode(node.content, node.id, node.seo_metrics, node.note);
       await cloneFirstLevelChildrenToNewRoot({ sourceNodeId: node.id, newRootId: newRoot.id });
 
       window.localStorage.setItem(LAST_ROOT_KEY, newRoot.id);

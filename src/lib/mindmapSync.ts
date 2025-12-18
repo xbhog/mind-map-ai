@@ -86,6 +86,11 @@ export function flattenMindMapTreeToUpserts(tree: MindMapData, rootId: string): 
       parent_id: parentId,
       root_id: rootId,
       rank_index: index,
+      // 恢复保留的属性
+      seo_metrics: node.data?.seo_metrics,
+      note: node.data?.note,
+      is_in_pool: node.data?.is_in_pool,
+      pool_status: node.data?.pool_status,
     });
 
     const children = node.children ?? [];

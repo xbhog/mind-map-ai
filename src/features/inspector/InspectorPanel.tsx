@@ -28,12 +28,31 @@ type Props = {
   graphNodes: NodeRow[];
 };
 
-function normalizeNumber(input: string): number | undefined {
-  const trimmed = input.trim();
+function normalizeNumber(input: string | number | undefined | null): number | undefined {
+  if (typeof input === 'number') return Number.isFinite(input) ? input : undefined;
+  if (!input) return undefined;
+
+  const trimmed = String(input).trim().toLowerCase();
   if (!trimmed) return undefined;
 
-  const value = Number(trimmed);
-  return Number.isFinite(value) ? value : undefined;
+  // 处理逗号和空格
+  let clean = trimmed.replace(/[, \s]/g, '');
+
+  // 处理 K/M 后缀
+  let multiplier = 1;
+  if (clean.endsWith('k')) {
+    multiplier = 1000;
+    clean = clean.slice(0, -1);
+  } else if (clean.endsWith('m')) {
+    multiplier = 1000000;
+    clean = clean.slice(0, -1);
+  }
+
+  // 处理 + 号和其他常见前缀后缀
+  clean = clean.replace(/[+>]/g, '');
+
+  const value = Number(clean);
+  return Number.isFinite(value) ? value * multiplier : undefined;
 }
 
 export function InspectorPanel({ graphNodes }: Props) {
@@ -95,8 +114,10 @@ export function InspectorPanel({ graphNodes }: Props) {
     } else {
       // 关键词节点
       setContent(node.content ?? '');
-      setVol(typeof node.seo_metrics?.vol === 'number' ? String(node.seo_metrics.vol) : '');
-      setKd(typeof node.seo_metrics?.kd === 'number' ? String(node.seo_metrics.kd) : '');
+      // 兼容性处理: 同时支持 vol 和 volume 字段
+      const rawVol = node.seo_metrics?.vol ?? (node.seo_metrics as any)?.volume;
+      setVol(rawVol !== undefined && rawVol !== null ? String(rawVol) : '');
+      setKd(node.seo_metrics?.kd !== undefined && node.seo_metrics?.kd !== null ? String(node.seo_metrics.kd) : '');
       setKeywordNote(node.note ?? '');
     }
 
@@ -203,7 +224,10 @@ export function InspectorPanel({ graphNodes }: Props) {
         <div className="space-y-2">
           <div className="text-xs font-medium text-zinc-500">Volume</div>
           <Input
-            inputMode="numeric"
+            id="node-volume"
+            name="volume"
+            inputMode="text"
+            placeholder="例如: 1.2k 或 5000"
             value={vol}
             onChange={(e) => setVol(e.target.value)}
             className="text-sm"
@@ -212,6 +236,8 @@ export function InspectorPanel({ graphNodes }: Props) {
         <div className="space-y-2">
           <div className="text-xs font-medium text-zinc-500">KD</div>
           <Input
+            id="node-kd"
+            name="kd"
             inputMode="numeric"
             value={kd}
             onChange={(e) => setKd(e.target.value)}
@@ -333,8 +359,8 @@ export function InspectorPanel({ graphNodes }: Props) {
               <span className="text-xs text-zinc-500">类型：</span>
               <span
                 className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ${urlType === 'homepage'
-                    ? 'bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20'
-                    : 'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-600/20'
+                  ? 'bg-green-50 text-green-700 ring-1 ring-inset ring-green-600/20'
+                  : 'bg-zinc-100 text-zinc-700 ring-1 ring-inset ring-zinc-600/20'
                   }`}
               >
                 {urlType === 'homepage' ? '首页' : '内页'}

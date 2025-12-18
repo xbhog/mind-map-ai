@@ -144,7 +144,12 @@ export async function setPoolStatus(id: string, status: PoolStatus): Promise<Nod
   return updateNode(id, { pool_status: status });
 }
 
-export async function createRootNode(content: string, sourceOriginId?: string | null): Promise<NodeRow> {
+export async function createRootNode(
+  content: string,
+  sourceOriginId?: string | null,
+  seo_metrics?: any,
+  note?: string | null
+): Promise<NodeRow> {
   const supabase = getSupabaseBrowserClient();
 
   const { data: inserted, error: insertError } = await supabase
@@ -156,7 +161,8 @@ export async function createRootNode(content: string, sourceOriginId?: string | 
       root_id: null,
       is_in_pool: false,
       pool_status: 'seed',
-      seo_metrics: {},
+      seo_metrics: seo_metrics ?? {},
+      note: note ?? null,
       source_origin_id: sourceOriginId ?? null,
     })
     .select('*')
