@@ -26,6 +26,9 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const LAST_ROOT_KEY = 'mindmap:last_root_id';
 
+const MINDMAP_STYLE = { width: '100%', height: '100%' };
+const MINDMAP_OPTIONS = {};
+
 export default function Workbench() {
   const queryClient = useQueryClient();
   const supabaseAvailable = hasSupabasePublicEnv();
@@ -347,6 +350,14 @@ export default function Workbench() {
     [queryClient, saveNow, setActiveRootId, setRightTab, setSelectedNodeId]
   );
 
+  const handleNodeClick = useCallback(
+    (node: any) => {
+      const uid = node?.nodeData?.data?.uid ?? node?.data?.uid;
+      if (uid) setSelectedNodeId(uid);
+    },
+    [setSelectedNodeId]
+  );
+
   return (
     <div className="flex min-h-screen bg-zinc-50 font-sans">
       <div className={`flex flex-1 flex-col ${isRightPanelCollapsed ? 'mr-2' : ''}`}>
@@ -384,12 +395,10 @@ export default function Workbench() {
           <div className="h-[calc(100vh-130px)] rounded-lg border border-zinc-200 bg-[linear-gradient(to_right,#f4f4f5_1px,transparent_1px),linear-gradient(to_bottom,#f4f4f5_1px,transparent_1px)] bg-[size:24px_24px]">
             <MindMapWrapper
               data={mindMapData}
-              style={{ width: '100%', height: '100%' }}
+              style={MINDMAP_STYLE}
+              options={MINDMAP_OPTIONS}
               className="h-full w-full"
-              onNodeClick={(node: any) => {
-                const uid = node?.nodeData?.data?.uid ?? node?.data?.uid;
-                if (uid) setSelectedNodeId(uid);
-              }}
+              onNodeClick={handleNodeClick}
               onInstanceReady={handleInstanceReady}
               onSpaceKey={handleSpaceKey}
             />
