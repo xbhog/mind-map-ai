@@ -316,9 +316,14 @@ export default function Workbench() {
   );
 
   const handleSpaceKey = useCallback(async () => {
+    console.log('handleSpaceKey called. SupabaseAvailable:', supabaseAvailable);
     if (!supabaseAvailable) return;
     const selected = useWorkbenchStore.getState().selectedNodeId;
-    if (!selected) return;
+    console.log('Selected Node ID:', selected);
+    if (!selected) {
+      alert('请先选择一个节点'); // 如果未选择节点，给出提示
+      return;
+    }
 
     try {
       // 标记用户已编辑（入库操作）
@@ -365,7 +370,7 @@ export default function Workbench() {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-lg font-semibold text-zinc-900">飞轮工作台</h1>
-              <div className="text-xs text-zinc-500">左图右库 · Tab/Enter/Delete/Alt+S · Ctrl+S保存</div>
+              <div className="text-xs text-zinc-500">左图右库 · Tab/Enter/Delete/Alt+1 · Ctrl+S保存</div>
             </div>
 
             <div className="flex items-center gap-4">

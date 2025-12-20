@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { fetchPoolNodes, setPoolStatus } from '@/features/nodes/nodesApi';
+import { fetchPoolNodes, setPoolStatus, toggleNodeInPool } from '@/features/nodes/nodesApi';
 import type { NodeRow, PoolStatus } from '@/types/nodes';
 import { Button } from '@/components/ui/button';
 import {
@@ -131,6 +131,21 @@ export function KeywordPoolPanel({ onPivot }: Props) {
                     className="shrink-0 h-8 px-3 text-xs"
                   >
                     {isPivoting ? '启动中' : '🚀 启动'}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-zinc-400 hover:text-red-600 hover:bg-red-50"
+                    title="移出词池"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      // if (!confirm('确定要将该关键词移出词池吗？\n(这也将移除思维导图上的 ⭐ 标记)')) return;
+                      await toggleNodeInPool(row.id, false);
+                      queryClient.invalidateQueries({ queryKey: ['pool'] });
+                      queryClient.invalidateQueries({ queryKey: ['graph'] }); // 刷新导图以移除 ⭐
+                    }}
+                  >
+                    🗑️
                   </Button>
                 </div>
               </CardContent>

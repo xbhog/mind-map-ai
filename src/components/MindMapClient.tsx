@@ -212,6 +212,21 @@ export default function MindMapClient({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // DEBUG: Log key presses
+      if (e.altKey) {
+        console.log('Alt key pressed with:', e.key, e.code);
+      }
+
+      // Alt+1 保存到词池 (优先处理，即使在编辑状态也可以触发)
+      // 增加 Numpad1 支持
+      if (e.altKey && (e.key === '1' || e.code === 'Digit1' || e.code === 'Numpad1')) {
+        console.log('Alt+1 detected, triggering onSpaceKey');
+        e.preventDefault();
+        e.stopPropagation(); // 阻止事件冒泡防止浏览器默认行为
+        onSpaceKey?.();
+        return;
+      }
+
       if (isTextEditingRef.current) return;
 
       const target = e.target as HTMLElement | null;
@@ -220,13 +235,6 @@ export default function MindMapClient({
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target as any).isContentEditable) {
           return;
         }
-      }
-
-      // Alt+S 保存到词池，不需要焦点检查
-      if (e.altKey && (e.key === 's' || e.key === 'S')) {
-        e.preventDefault();
-        onSpaceKey?.();
-        return;
       }
 
       const wrapper = wrapperRef.current;

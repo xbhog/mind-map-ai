@@ -91,6 +91,7 @@ export function InspectorPanel({ graphNodes }: Props) {
   const [vol, setVol] = useState('');
   const [kd, setKd] = useState('');
   const [keywordNote, setKeywordNote] = useState('');
+  const [evaluation, setEvaluation] = useState<'valuable' | 'useless' | ''>('');
 
   // ===== URL节点字段 =====
   const [urlContent, setUrlContent] = useState('');
@@ -119,6 +120,7 @@ export function InspectorPanel({ graphNodes }: Props) {
       setVol(rawVol !== undefined && rawVol !== null ? String(rawVol) : '');
       setKd(node.seo_metrics?.kd !== undefined && node.seo_metrics?.kd !== null ? String(node.seo_metrics.kd) : '');
       setKeywordNote(node.note ?? '');
+      setEvaluation((node.seo_metrics?.evaluation as 'valuable' | 'useless' | '') ?? '');
     }
 
     setSaveError(null);
@@ -154,6 +156,7 @@ export function InspectorPanel({ graphNodes }: Props) {
           ...(node.seo_metrics ?? {}),
           vol: nextVol,
           kd: nextKd,
+          evaluation: evaluation || undefined,
         },
       });
 
@@ -256,7 +259,33 @@ export function InspectorPanel({ graphNodes }: Props) {
         />
       </div>
 
-      <Collapsible defaultOpen={true}>
+      <div className="space-y-2">
+        <div className="text-xs font-medium text-zinc-500">价值评估</div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setEvaluation(evaluation === 'valuable' ? '' : 'valuable')}
+            className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${evaluation === 'valuable'
+                ? 'border-green-500 bg-green-50 text-green-700'
+                : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'
+              }`}
+          >
+            🟢 有价值
+          </button>
+          <button
+            type="button"
+            onClick={() => setEvaluation(evaluation === 'useless' ? '' : 'useless')}
+            className={`flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${evaluation === 'useless'
+                ? 'border-red-500 bg-red-50 text-red-700'
+                : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50'
+              }`}
+          >
+            🔴 无价值
+          </button>
+        </div>
+      </div>
+
+      <Collapsible defaultOpen={false}>
         <CollapsibleTrigger className="flex w-full items-center gap-2 rounded-t-md border border-amber-200 bg-amber-50 px-3 py-2 text-left text-sm font-medium text-amber-900 hover:bg-amber-100 transition-colors [&[data-state=open]]:rounded-b-none">
           <svg className="h-4 w-4 transition-transform [[data-state=open]>&]:rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
