@@ -227,6 +227,140 @@ export default function Workbench() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // 多 URL 粘贴处理
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      console.log('[Paste] 事件触发');
+
+      // 如果用户正在编辑文本，不拦截粘贴
+      if (isTextEditingRef.current) {
+        console.log('[Paste] 用户正在编辑文本，跳过');
+        return;
+      }
+
+      // 检查焦点是否在输入框中
+      const activeElement = document.activeElement as HTMLElement | null;
+      if (activeElement) {
+        const tag = activeElement.tagName;
+        console.log('[Paste] 当前焦点元素:', tag);
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || activeElement.isContentEditable) {
+          console.log('[Paste] 焦点在输入框中，跳过');
+          return;
+        }
+      }
+
+      // 获取选中节点
+      const selectedNodeId = useWorkbenchStore.getState().selectedNodeId;
+      console.log('[Paste] 选中节点ID:', selectedNodeId);
+      if (!selectedNodeId) {
+        console.log('[Paste] 没有选中节点，跳过');
+        return;
+      }
+
+      // 获取剪贴板文本
+      const text = e.clipboardData?.getData('text/plain');
+      console.log('[Paste] 剪贴板文本:', text);
+      if (!text) {
+        console.log('[Paste] 剪贴板为空，跳过');
+        return;
+      }
+
+      // 解析 URL（按行分隔）
+      // 清理零宽字符等不可见 Unicode 字符 (ZWSP, ZWNJ, ZWJ, BOM 等)
+      const cleanText = text.replace(/[\u200B-\u200D\uFEFF\u00A0]/g, '');
+      const lines = cleanText.split(/[\r\n]+/).map((line) => line.trim()).filter(Boolean);
+      console.log('[Paste] 解析行数:', lines.length, lines);
+
+      // 检测 URL 的正则表达式
+      const urlRegex = /^(https?:\/\/|www\.)[^\s]+$/i;
+      const urls = lines.filter((line) => urlRegex.test(line));
+      console.log('[Paste] 检测到的URL数量:', urls.length, urls);
+
+      // 如果只有一个 URL 或没有 URL，让默认行为处理
+      if (urls.length <= 1) {
+        console.log('[Paste] URL数量不足2个，使用默认行为');
+        return;
+      }
+
+      // 阻止默认粘贴行为
+      e.preventDefault();
+      console.log('[Paste] 已阻止默认行为');
+
+      const mindMap = mindMapRef.current as any;
+      if (!mindMap) {
+        console.log('[Paste] mindMap 实例不存在');
+        return;
+      }
+      console.log('[Paste] mindMap 实例:', mindMap);
+      console.log('[Paste] execCommand:', mindMap.execCommand);
+
+      // 找到选中节点并激活
+      try {
+        const renderer = mindMap.renderer;
+        console.log('[Paste] renderer:', renderer);
+        if (!renderer) {
+          console.log('[Paste] renderer 不存在');
+          return;
+        }
+
+        // 遍历节点找到选中的节点
+        const findNodeByUid = (node: any): any => {
+          if (node?.nodeData?.data?.uid === selectedNodeId) return node;
+          const children = node?.children || [];
+          for (const child of children) {
+            const found = findNodeByUid(child);
+            if (found) return found;
+          }
+          return null;
+        };
+
+        const selectedNode = findNodeByUid(renderer.root);
+        console.log('[Paste] 找到的选中节点:', selectedNode);
+
+        if (selectedNode) {
+          // 先清除所有激活状态，再激活选中的节点
+          mindMap.execCommand('CLEAR_ACTIVE_NODE');
+          selectedNode.active?.();
+          console.log('[Paste] 已激活节点');
+        } else {
+          console.log('[Paste] 未找到选中节点，使用根节点');
+          // 如果找不到选中节点，使用根节点
+          renderer.root?.active?.();
+        }
+      } catch (err) {
+        console.warn('[Paste] 激活节点失败:', err);
+      }
+
+      // 使用 INSERT_MULTI_CHILD_NODE 一次性插入多个子节点
+      // 参考文档: https://wanglin2.github.io/mind-map-docs/course/course3.html
+      console.log('[Paste] 开始创建子节点...');
+      try {
+        // 构建子节点数据数组
+        const childList = urls.map((url) => ({
+          data: {
+            text: url,
+            uid: crypto.randomUUID(),
+          },
+        }));
+        console.log('[Paste] 子节点数据:', childList);
+
+        // 使用 INSERT_MULTI_CHILD_NODE 命令一次性插入多个子节点
+        // 参数: (要插入节点的节点数组, 子节点数据数组)
+        mindMap.execCommand('INSERT_MULTI_CHILD_NODE', [], childList);
+        console.log('[Paste] 子节点创建成功');
+      } catch (err) {
+        console.error('[Paste] 创建子节点失败:', err);
+      }
+
+      // 标记用户已编辑
+      hasUserEditedRef.current = true;
+      console.log('[Paste] 处理完成');
+    };
+
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, []);
+
   const handleInstanceReady = useCallback(
     (instance: MindMapInstance) => {
       mindMapRef.current = instance;

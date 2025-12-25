@@ -201,7 +201,7 @@ npm start
 ## 📚 相关资源
 
 - [Next.js 文档](https://nextjs.org/docs)
-- [simple-mind-map 文档](https://github.com/wanglin2/mind-map)
+- [simple-mind-map 文档](https://wanglin2.github.io/mind-map-docs/course/course1.html)
 - [React 文档](https://react.dev/)
 - [TypeScript 文档](https://www.typescriptlang.org/docs/)
 
